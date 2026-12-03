@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -8,6 +7,8 @@ import 'add_task_screen.dart';
 import 'profile_screen.dart';
 import 'task_detail_screen.dart';
 import 'tasks_screen.dart';
+
+typedef DataMap = Map <String, dynamic>;
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -19,7 +20,7 @@ class CalendarScreen extends StatefulWidget {
 class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _selectedDate = DateTime.now();
   DateTime _displayedMonth =
-      DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime(DateTime.now().year, DateTime.now().month);
 
   String _selectedFilter = 'Semua';
 
@@ -65,12 +66,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return DateTime(date.year, date.month, date.day);
   }
 
-  bool _isCompleted(Map<String, dynamic> data) {
+  bool _isCompleted(DataMap data) {
     return data['isCompleted'] == true ||
         data['status'] == 'Selesai';
   }
 
-  bool _isOverdue(Map<String, dynamic> data) {
+  bool _isOverdue(DataMap data) {
     final date = _parseTaskDate(data['date']);
     if (date == null || _isCompleted(data)) return false;
 
@@ -130,14 +131,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   @override
-Widget build(BuildContext context) {
-  return AppShell(
+  Widget build(BuildContext context) {
+    return AppShell(
       selectedIndex: 3,
       onDestinationSelected: _handleNavigation,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
-          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          child: StreamBuilder<QuerySnapshot<DataMap>>(
             stream: TaskService.getTasks(),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
@@ -245,9 +246,9 @@ Widget build(BuildContext context) {
   }
 
   Widget _buildCalendarCard(
-    BuildContext context,
-    List<Map<String, dynamic>> tasks,
-  ) {
+      BuildContext context,
+      List<DataMap> tasks,
+      ) {
     final colors = Theme.of(context).colorScheme;
 
     final firstDay = DateTime(
@@ -323,7 +324,7 @@ Widget build(BuildContext context) {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: totalCells,
             gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
+            const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               mainAxisSpacing: 8,
               crossAxisSpacing: 4,
@@ -386,8 +387,8 @@ Widget build(BuildContext context) {
                           shape: BoxShape.circle,
                           color: hasTask
                               ? (isSelected
-                                  ? colors.onPrimary
-                                  : colors.primary)
+                              ? colors.onPrimary
+                              : colors.primary)
                               : Colors.transparent,
                         ),
                       ),
@@ -443,9 +444,9 @@ Widget build(BuildContext context) {
   }
 
   Widget _buildAgenda(
-    BuildContext context,
-    List<Map<String, dynamic>> tasks,
-  ) {
+      BuildContext context,
+      List<DataMap> tasks,
+      ) {
     final colors = Theme.of(context).colorScheme;
 
     final dayTasks = tasks.where((task) {
@@ -467,10 +468,6 @@ Widget build(BuildContext context) {
           return !completed;
         case 'Selesai':
           return completed;
-        case 'Riwayat':
-          final date = _parseTaskDate(task['date']);
-          return date != null &&
-              _dateOnly(date).isBefore(_dateOnly(DateTime.now()));
         default:
           return true;
       }
@@ -523,7 +520,7 @@ Widget build(BuildContext context) {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ['Semua', 'Belum selesai', 'Selesai', 'Riwayat']
+              children: ['Semua', 'Belum selesai', 'Selesai']
                   .map((filter) {
                 final selected = _selectedFilter == filter;
 
@@ -549,7 +546,7 @@ Widget build(BuildContext context) {
             _buildEmptyAgenda(context)
           else
             ...filteredTasks.map(
-              (task) => _buildTaskCard(context, task),
+                  (task) => _buildTaskCard(context, task),
             ),
 
           const SizedBox(height: 12),
@@ -611,9 +608,9 @@ Widget build(BuildContext context) {
   }
 
   Widget _buildTaskCard(
-    BuildContext context,
-    Map<String, dynamic> task,
-  ) {
+      BuildContext context,
+      DataMap task,
+      ) {
     final colors = Theme.of(context).colorScheme;
 
     final title = task['title']?.toString() ?? 'Tanpa judul';
@@ -625,14 +622,14 @@ Widget build(BuildContext context) {
     final status = completed
         ? 'Selesai'
         : overdue
-            ? 'Terlambat'
-            : task['status']?.toString() ?? 'Belum dimulai';
+        ? 'Terlambat'
+        : task['status']?.toString() ?? 'Belum dimulai';
 
     final statusColor = completed
         ? Colors.green
         : overdue
-            ? colors.error
-            : colors.primary;
+        ? colors.error
+        : colors.primary;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -743,10 +740,10 @@ Widget build(BuildContext context) {
   }
 
   Widget _taskInfo(
-    BuildContext context,
-    IconData icon,
-    String text,
-  ) {
+      BuildContext context,
+      IconData icon,
+      String text,
+      ) {
     final colors = Theme.of(context).colorScheme;
 
     return Row(
