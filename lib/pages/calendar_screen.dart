@@ -502,14 +502,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
         case 'Selesai':
           return completed;
 
-        case 'Riwayat':
-          final date = _parseTaskDate(task['date']);
-
-          return date != null &&
-              _dateOnly(date).isBefore(
-                _dateOnly(DateTime.now()),
-              );
-
         default:
           return true;
       }
@@ -571,7 +563,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 'Semua',
                 'Belum selesai',
                 'Selesai',
-                'Riwayat',
               ].map((filter) {
                 final selected = _selectedFilter == filter;
 
