@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final Widget child;
@@ -16,24 +16,58 @@ class AppShell extends StatelessWidget {
   static const double desktopBreakpoint = 800;
 
   @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin {
+  late final AnimationController _addButtonController;
+  late final Animation<double> _addButtonLift;
+  late final Animation<double> _addButtonScale;
+
+  @override
+  void initState() {
+    super.initState();
+    _addButtonController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1250),
+    )..repeat(reverse: true);
+    final animationCurve = CurvedAnimation(
+      parent: _addButtonController,
+      curve: Curves.easeInOut,
+    );
+    _addButtonLift = Tween<double>(begin: 0, end: -3.0).animate(
+      animationCurve,
+    );
+    _addButtonScale = Tween<double>(begin: 1.0, end: 1.045).animate(
+      animationCurve,
+    );
+  }
+
+  @override
+  void dispose() {
+    _addButtonController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= desktopBreakpoint;
+        final isDesktop = constraints.maxWidth >= AppShell.desktopBreakpoint;
 
         if (isDesktop) {
           return Scaffold(
             body: Row(
               children: [
                 _buildSidebar(context),
-                Expanded(child: child),
+                Expanded(child: widget.child),
               ],
             ),
           );
         }
 
         return Scaffold(
-          body: child,
+          body: widget.child,
           bottomNavigationBar: _buildBottomNavigation(context),
         );
       },
@@ -124,7 +158,7 @@ class AppShell extends StatelessWidget {
   ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isSelected = selectedIndex == index;
+    final isSelected = widget.selectedIndex == index;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -138,7 +172,7 @@ class AppShell extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: () => onDestinationSelected(index),
+          onTap: () => widget.onDestinationSelected(index),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -180,39 +214,71 @@ class AppShell extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return SafeArea(
+      top: false,
       child: Container(
-        height: 66,
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           color: colors.surface,
           border: Border(
             top: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.3),
+              color: theme.dividerColor.withValues(alpha: 0.35),
+              width: 0.7,
             ),
           ),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _bottomItem(context, 0, Icons.home_outlined, 'Beranda'),
-            _bottomItem(context, 1, Icons.check_box_outlined, 'Tugas'),
-
-            IconButton(
-              onPressed: () => onDestinationSelected(2),
-              style: IconButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
-                fixedSize: const Size(42, 42),
-              ),
-              icon: const Icon(Icons.add, size: 25),
+            _bottomItem(
+              context, 0, Icons.home_outlined, 'Beranda',
             ),
-
+            _bottomItem(
+              context, 1, Icons.assignment_outlined, 'Tugas',
+            ),
+            Expanded(
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _addButtonController,
+                  builder: (context, child) {
+                    return Transform.translate(
+                      offset: Offset(0, _addButtonLift.value),
+                      child: Transform.scale(
+                        scale: _addButtonScale.value,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: Material(
+                      color: colors.primary,
+                      elevation: 5,
+                      shadowColor: colors.primary.withValues(alpha: 0.35),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => widget.onDestinationSelected(2),
+                        child: Icon(
+                          Icons.add,
+                          size: 30,
+                          color: colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
             _bottomItem(
               context,
               3,
               Icons.calendar_month_outlined,
               'Kalender',
             ),
-            _bottomItem(context, 4, Icons.person_outline, 'Profil'),
+            _bottomItem(
+              context, 4, Icons.person_outline, 'Profil',
+            ),
           ],
         ),
       ),
@@ -227,35 +293,46 @@ class AppShell extends StatelessWidget {
   ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isSelected = selectedIndex == index;
+    final isSelected = widget.selectedIndex == index;
 
-    return InkWell(
-      onTap: () => onDestinationSelected(index),
-      child: SizedBox(
-        width: 62,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSelected
-                  ? colors.primary
-                  : colors.onSurfaceVariant,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 9,
+    return Expanded(
+      child: InkWell(
+        onTap: () => widget.onDestinationSelected(index),
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          height: 64,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 20,
                 color: isSelected
                     ? colors.primary
                     : colors.onSurfaceVariant,
               ),
-            ),
-          ],
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 9.5,
+                  height: 1.1,
+                  color: isSelected
+                      ? colors.primary
+                      : colors.onSurfaceVariant,
+                  fontWeight: isSelected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
 }
