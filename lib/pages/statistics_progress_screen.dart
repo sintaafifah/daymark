@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -59,7 +60,9 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
 
   DateTime _mondayOf(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
-    return day.subtract(Duration(days: day.weekday - DateTime.monday));
+    return day.subtract(
+      Duration(days: day.weekday - DateTime.monday),
+    );
   }
 
   DateTime? _readDate(dynamic value) {
@@ -78,8 +81,8 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
   }
 
   DateTime? _completionDate(Map<String, dynamic> data) {
-    // completedAt adalah sumber utama untuk tugas yang diselesaikan setelah
-    // pembaruan ini. updatedAt menjadi fallback untuk data lama.
+    // completedAt menjadi sumber utama untuk tugas yang diselesaikan.
+    // updatedAt dan tanggal tugas menjadi fallback untuk data lama.
     return _readDate(data['completedAt']) ??
         _readDate(data['updatedAt']) ??
         _taskDate(data);
@@ -87,19 +90,23 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
 
   bool _isWithinSelectedWeek(DateTime? date) {
     if (date == null) return false;
+
     final day = DateTime(date.year, date.month, date.day);
     final end = _weekStart.add(const Duration(days: 7));
+
     return !day.isBefore(_weekStart) && day.isBefore(end);
   }
 
   String _weekLabel() {
     final end = _weekStart.add(const Duration(days: 6));
+
     final startDay = _weekStart.day;
     final endDay = end.day;
     final startMonth = _monthNames[_weekStart.month - 1];
     final endMonth = _monthNames[end.month - 1];
 
-    if (_weekStart.month == end.month && _weekStart.year == end.year) {
+    if (_weekStart.month == end.month &&
+        _weekStart.year == end.year) {
       return '$startDay–$endDay $startMonth ${_weekStart.year}';
     }
 
@@ -123,6 +130,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
     );
 
     if (chosenDate == null || !mounted) return;
+
     setState(() {
       _weekStart = _mondayOf(chosenDate);
     });
@@ -134,18 +142,23 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
     final colors = theme.colorScheme;
 
     final allTasks = widget.tasks;
+
     final completedTasks = allTasks.where((task) {
       return task.data()['isCompleted'] == true;
     }).toList();
+
     final totalCount = allTasks.length;
     final completedCount = completedTasks.length;
     final remainingCount = totalCount - completedCount;
+
     final progress = totalCount == 0
         ? 0.0
         : (completedCount / totalCount).clamp(0.0, 1.0);
 
     final weeklyCompleted = completedTasks.where((task) {
-      return _isWithinSelectedWeek(_completionDate(task.data()));
+      return _isWithinSelectedWeek(
+        _completionDate(task.data()),
+      );
     }).toList();
 
     final dailyCounts = List<int>.filled(7, 0);
@@ -154,16 +167,24 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
     for (final task in weeklyCompleted) {
       final data = task.data();
       final completedDate = _completionDate(data);
+
       if (completedDate != null) {
-        final weekdayIndex = completedDate.weekday - DateTime.monday;
+        final weekdayIndex =
+            completedDate.weekday - DateTime.monday;
+
         if (weekdayIndex >= 0 && weekdayIndex < 7) {
           dailyCounts[weekdayIndex]++;
         }
       }
 
-      final rawCategory = (data['category'] ?? 'Pribadi').toString().trim();
-      final category = rawCategory.isEmpty ? 'Pribadi' : rawCategory;
-      categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+      final rawCategory =
+          (data['category'] ?? 'Pribadi').toString().trim();
+
+      final category =
+          rawCategory.isEmpty ? 'Pribadi' : rawCategory;
+
+      categoryCounts[category] =
+          (categoryCounts[category] ?? 0) + 1;
     }
 
     final sortedCategories = categoryCounts.entries.toList()
@@ -171,6 +192,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
         final byCount = b.value.compareTo(a.value);
         return byCount != 0 ? byCount : a.key.compareTo(b.key);
       });
+
     final maxCategoryCount = sortedCategories.isEmpty
         ? 1
         : sortedCategories.first.value;
@@ -193,7 +215,9 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         IconButton(
-                          onPressed: () => widget.onDestinationSelected(0),
+                          onPressed: () {
+                            widget.onDestinationSelected(0);
+                          },
                           tooltip: 'Kembali ke beranda',
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
@@ -295,7 +319,10 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
           onTap: _chooseWeek,
           borderRadius: BorderRadius.circular(9),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 11,
+              vertical: 7,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -330,6 +357,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
     final colors = theme.colorScheme;
 
     final IconData icon;
+
     if (label == 'Tugas selesai') {
       icon = Icons.check_circle_outline_rounded;
     } else if (label == 'Progres keseluruhan') {
@@ -359,7 +387,11 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
               color: colors.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, size: 16, color: colors.primary),
+            child: Icon(
+              icon,
+              size: 16,
+              color: colors.primary,
+            ),
           ),
           const SizedBox(height: 12),
           FittedBox(
@@ -400,9 +432,12 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
   ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+
     final highest = dailyCounts.fold<int>(
       0,
-      (previous, dailyCount) => previous > dailyCount ? previous : dailyCount,
+      (previous, dailyCount) {
+        return previous > dailyCount ? previous : dailyCount;
+      },
     );
 
     return Container(
@@ -441,9 +476,11 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: List.generate(7, (index) {
                 final count = dailyCounts[index];
+
                 final barHeight = count == 0
                     ? 4.0
-                    : 12.0 + (count / (highest == 0 ? 1 : highest)) * 66.0;
+                    : 12.0 +
+                        (count / (highest == 0 ? 1 : highest)) * 66.0;
 
                 return Expanded(
                   child: Padding(
@@ -472,7 +509,9 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
                           duration: const Duration(milliseconds: 250),
                           height: barHeight,
                           width: double.infinity,
-                          constraints: const BoxConstraints(maxWidth: 24),
+                          constraints: const BoxConstraints(
+                            maxWidth: 24,
+                          ),
                           decoration: BoxDecoration(
                             color: count > 0
                                 ? colors.primary.withValues(
@@ -548,6 +587,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
               final fraction = (entry.value / maxCount)
                   .clamp(0.0, 1.0)
                   .toDouble();
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 11),
                 child: Row(

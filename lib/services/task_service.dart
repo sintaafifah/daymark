@@ -5,12 +5,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 class TaskService {
   static final FirebaseFirestore _firestore =
       FirebaseFirestore.instance;
-static Stream<DocumentSnapshot<Map<String, dynamic>>> watchTask(
-  String taskId,
-) {
-  return _tasksRef.doc(taskId).snapshots();
-}
-  // UID pengguna yang sedang login
+
+  // Memantau perubahan satu tugas secara real-time.
+  static Stream<DocumentSnapshot<Map<String, dynamic>>> watchTask(
+    String taskId,
+  ) {
+    return _tasksRef.doc(taskId).snapshots();
+  }
+
+  // UID pengguna yang sedang login.
   static String get _uid {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -21,7 +24,7 @@ static Stream<DocumentSnapshot<Map<String, dynamic>>> watchTask(
     return user.uid;
   }
 
-  // Referensi koleksi tugas pengguna
+  // Referensi koleksi tugas pengguna.
   static CollectionReference<Map<String, dynamic>>
       get _tasksRef {
     return _firestore
@@ -30,16 +33,53 @@ static Stream<DocumentSnapshot<Map<String, dynamic>>> watchTask(
         .collection('tasks');
   }
 
-  // Referensi koleksi notifikasi pengguna
-static CollectionReference<Map<String, dynamic>>
-    get _notificationsRef {
-  return _firestore
-      .collection('users')
-      .doc(_uid)
-      .collection('notifications');
-}
+  // Referensi koleksi notifikasi pengguna.
+  static CollectionReference<Map<String, dynamic>>
+      get _notificationsRef {
+    return _firestore
+        .collection('users')
+        .doc(_uid)
+        .collection('notifications');
+  }
 
-  // Mengambil tugas secara real-time
+  // Mengambil kategori khusus milik pengguna.
+  static Future<List<String>> getCustomCategories() async {
+    final doc = await _firestore
+        .collection('users')
+        .doc(_uid)
+        .get();
+
+    final data = doc.data();
+    final categories = data?['taskCategories'];
+
+    if (categories is List) {
+      return categories
+          .whereType<String>()
+          .map((category) => category.trim())
+          .where((category) => category.isNotEmpty)
+          .toList();
+    }
+
+    return [];
+  }
+
+  // Menyimpan kategori khusus agar tersedia saat aplikasi dibuka kembali.
+  static Future<void> addCustomCategory(String category) async {
+    final normalizedCategory = category.trim();
+
+    if (normalizedCategory.isEmpty) return;
+
+    await _firestore
+        .collection('users')
+        .doc(_uid)
+        .set({
+      'taskCategories': FieldValue.arrayUnion([
+        normalizedCategory,
+      ]),
+    }, SetOptions(merge: true));
+  }
+
+  // Mengambil tugas secara real-time.
   static Stream<QuerySnapshot<Map<String, dynamic>>>
       getTasks() {
     return _tasksRef
@@ -47,16 +87,13 @@ static CollectionReference<Map<String, dynamic>>
         .snapshots();
   }
 
-  // Mengambil satu tugas berdasarkan ID
+  // Mengambil satu tugas berdasarkan ID.
   static Future<DocumentSnapshot<Map<String, dynamic>>>
       getTask(String taskId) {
     return _tasksRef.doc(taskId).get();
   }
 
-  // Menambahkan tugas baru
-  
-  // Menambahkan tugas baru sekaligus membuat notifikasi
-    // Menambahkan tugas baru sekaligus membuat notifikasi
+  // Menambahkan tugas baru sekaligus membuat notifikasi.
   static Future<void> addTask({
     required String title,
     String description = '',
@@ -76,7 +113,7 @@ static CollectionReference<Map<String, dynamic>>
 
     final batch = _firestore.batch();
 
-    // Menyimpan tugas
+    // Menyimpan tugas.
     batch.set(taskRef, {
       'title': title,
       'description': description,
@@ -100,7 +137,7 @@ static CollectionReference<Map<String, dynamic>>
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
-    // Membuat notifikasi
+    // Membuat notifikasi.
     batch.set(notificationRef, {
       'title': 'Tugas baru ditambahkan',
       'message': 'Tugas "$title" berhasil ditambahkan.',
@@ -113,8 +150,7 @@ static CollectionReference<Map<String, dynamic>>
     await batch.commit();
   }
 
-
-  // Memperbarui informasi tugas
+  // Memperbarui informasi tugas.
   static Future<void> updateTask({
     required String taskId,
     required Map<String, dynamic> data,
@@ -125,7 +161,7 @@ static CollectionReference<Map<String, dynamic>>
     });
   }
 
-  // Menambahkan item checklist
+  // Menambahkan item checklist.
   static Future<void> addChecklistItem({
     required String taskId,
     required String title,
@@ -146,7 +182,7 @@ static CollectionReference<Map<String, dynamic>>
     );
   }
 
-  // Mengubah status checklist
+  // Mengubah status checklist.
   static Future<void> updateChecklistItem({
     required String taskId,
     required int index,
@@ -168,7 +204,9 @@ static CollectionReference<Map<String, dynamic>>
     checklist[index]['isCompleted'] = isCompleted;
 
     final allCompleted = checklist.isNotEmpty &&
-        checklist.every((item) => item['isCompleted'] == true);
+        checklist.every(
+          (item) => item['isCompleted'] == true,
+        );
 
     await _tasksRef.doc(taskId).update({
       'checklist': checklist,
@@ -180,6 +218,9 @@ static CollectionReference<Map<String, dynamic>>
               ? 'Sedang dikerjakan'
               : 'Belum dimulai',
       'isCompleted': allCompleted,
+      'completedAt': allCompleted
+          ? FieldValue.serverTimestamp()
+          : FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
@@ -191,12 +232,12 @@ static CollectionReference<Map<String, dynamic>>
     );
   }
 
-  // Menghapus tugas
+  // Menghapus tugas.
   static Future<void> deleteTask(String taskId) async {
     await _tasksRef.doc(taskId).delete();
   }
 
-  // Menandai tugas selesai atau belum selesai
+  // Menandai tugas selesai atau belum selesai.
   static Future<void> setTaskCompleted({
     required String taskId,
     required bool isCompleted,
@@ -204,6 +245,9 @@ static CollectionReference<Map<String, dynamic>>
     await _tasksRef.doc(taskId).update({
       'isCompleted': isCompleted,
       'status': isCompleted ? 'Selesai' : 'Belum dimulai',
+      'completedAt': isCompleted
+          ? FieldValue.serverTimestamp()
+          : FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
       'activity': FieldValue.arrayUnion([
         {
@@ -216,7 +260,7 @@ static CollectionReference<Map<String, dynamic>>
     });
   }
 
-  // Mencatat aktivitas tugas
+  // Mencatat aktivitas tugas.
   static Future<void> logActivity({
     required String taskId,
     required String action,

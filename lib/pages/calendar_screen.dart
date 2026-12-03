@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -8,8 +9,6 @@ import 'profile_screen.dart';
 import 'task_detail_screen.dart';
 import 'tasks_screen.dart';
 
-typedef DataMap = Map <String, dynamic>;
-
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
 
@@ -19,8 +18,9 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _selectedDate = DateTime.now();
+
   DateTime _displayedMonth =
-  DateTime(DateTime.now().year, DateTime.now().month);
+      DateTime(DateTime.now().year, DateTime.now().month);
 
   String _selectedFilter = 'Semua';
 
@@ -66,16 +66,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return DateTime(date.year, date.month, date.day);
   }
 
-  bool _isCompleted(DataMap data) {
+  bool _isCompleted(Map<String, dynamic> data) {
     return data['isCompleted'] == true ||
         data['status'] == 'Selesai';
   }
 
-  bool _isOverdue(DataMap data) {
+  bool _isOverdue(Map<String, dynamic> data) {
     final date = _parseTaskDate(data['date']);
-    if (date == null || _isCompleted(data)) return false;
 
-    return _dateOnly(date).isBefore(_dateOnly(DateTime.now()));
+    if (date == null || _isCompleted(data)) {
+      return false;
+    }
+
+    return _dateOnly(date).isBefore(
+      _dateOnly(DateTime.now()),
+    );
   }
 
   void _changeMonth(int amount) {
@@ -138,16 +143,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
-          child: StreamBuilder<QuerySnapshot<DataMap>>(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: TaskService.getTasks(),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return const Center(
-                  child: Text('Gagal memuat kalender. Silakan coba lagi.'),
+                  child: Text(
+                    'Gagal memuat kalender. Silakan coba lagi.',
+                  ),
                 );
               }
 
-              if (snapshot.connectionState == ConnectionState.waiting) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
                 return const Center(
                   child: CircularProgressIndicator(),
                 );
@@ -156,7 +164,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               final documents = snapshot.data?.docs ?? [];
 
               final tasks = documents.map((doc) {
-                return {
+                return <String, dynamic>{
                   'id': doc.id,
                   ...doc.data(),
                 };
@@ -168,18 +176,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
                   return Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1250),
+                      constraints: const BoxConstraints(
+                        maxWidth: 1250,
+                      ),
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
                           children: [
                             _buildHeader(context),
                             const SizedBox(height: 24),
 
                             if (isWide)
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
                                     flex: 5,
@@ -246,9 +258,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _buildCalendarCard(
-      BuildContext context,
-      List<DataMap> tasks,
-      ) {
+    BuildContext context,
+    List<Map<String, dynamic>> tasks,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     final firstDay = DateTime(
@@ -264,7 +276,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     ).day;
 
     final startingOffset = firstDay.weekday - 1;
-    final totalCells = ((startingOffset + daysInMonth + 6) ~/ 7) * 7;
+
+    final totalCells =
+        ((startingOffset + daysInMonth + 6) ~/ 7) * 7;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -278,7 +292,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
           Row(
             children: [
               Text(
-                '${_months[_displayedMonth.month - 1]} ${_displayedMonth.year}',
+                '${_months[_displayedMonth.month - 1]} '
+                '${_displayedMonth.year}',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -298,6 +313,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             ],
           ),
+
           const SizedBox(height: 12),
 
           Row(
@@ -324,7 +340,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: totalCells,
             gridDelegate:
-            const SliverGridDelegateWithFixedCrossAxisCount(
+                const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               mainAxisSpacing: 8,
               crossAxisSpacing: 4,
@@ -333,7 +349,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             itemBuilder: (context, index) {
               final dayNumber = index - startingOffset + 1;
 
-              if (dayNumber < 1 || dayNumber > daysInMonth) {
+              if (dayNumber < 1 ||
+                  dayNumber > daysInMonth) {
                 return const SizedBox.shrink();
               }
 
@@ -343,12 +360,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 dayNumber,
               );
 
-              final isSelected = _isSameDay(date, _selectedDate);
-              final isToday = _isSameDay(date, DateTime.now());
+              final isSelected =
+                  _isSameDay(date, _selectedDate);
+
+              final isToday =
+                  _isSameDay(date, DateTime.now());
 
               final hasTask = tasks.any((task) {
-                final taskDate = _parseTaskDate(task['date']);
-                return taskDate != null && _isSameDay(taskDate, date);
+                final taskDate =
+                    _parseTaskDate(task['date']);
+
+                return taskDate != null &&
+                    _isSameDay(taskDate, date);
               });
 
               return InkWell(
@@ -361,7 +384,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     border: isToday && !isSelected
-                        ? Border.all(color: colors.primary, width: 1.5)
+                        ? Border.all(
+                            color: colors.primary,
+                            width: 1.5,
+                          )
                         : null,
                   ),
                   child: Column(
@@ -387,8 +413,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           shape: BoxShape.circle,
                           color: hasTask
                               ? (isSelected
-                              ? colors.onPrimary
-                              : colors.primary)
+                                  ? colors.onPrimary
+                                  : colors.primary)
                               : Colors.transparent,
                         ),
                       ),
@@ -424,7 +450,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  border: Border.all(color: colors.primary, width: 1.5),
+                  border: Border.all(
+                    color: colors.primary,
+                    width: 1.5,
+                  ),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -444,19 +473,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _buildAgenda(
-      BuildContext context,
-      List<DataMap> tasks,
-      ) {
+    BuildContext context,
+    List<Map<String, dynamic>> tasks,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     final dayTasks = tasks.where((task) {
       final date = _parseTaskDate(task['date']);
-      return date != null && _isSameDay(date, _selectedDate);
+
+      return date != null &&
+          _isSameDay(date, _selectedDate);
     }).toList();
 
     dayTasks.sort((a, b) {
       final timeA = a['time']?.toString() ?? '';
       final timeB = b['time']?.toString() ?? '';
+
       return timeA.compareTo(timeB);
     });
 
@@ -466,15 +498,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
       switch (_selectedFilter) {
         case 'Belum selesai':
           return !completed;
+
         case 'Selesai':
           return completed;
+
+        case 'Riwayat':
+          final date = _parseTaskDate(task['date']);
+
+          return date != null &&
+              _dateOnly(date).isBefore(
+                _dateOnly(DateTime.now()),
+              );
+
         default:
           return true;
       }
     }).toList();
 
     final dateLabel =
-        '${_selectedDate.day} ${_months[_selectedDate.month - 1]} ${_selectedDate.year}';
+        '${_selectedDate.day} '
+        '${_months[_selectedDate.month - 1]} '
+        '${_selectedDate.year}';
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -507,7 +551,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             ],
           ),
+
           const SizedBox(height: 5),
+
           Text(
             dateLabel,
             style: TextStyle(
@@ -515,13 +561,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
               color: colors.onSurfaceVariant,
             ),
           ),
+
           const SizedBox(height: 18),
 
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ['Semua', 'Belum selesai', 'Selesai']
-                  .map((filter) {
+              children: [
+                'Semua',
+                'Belum selesai',
+                'Selesai',
+                'Riwayat',
+              ].map((filter) {
                 final selected = _selectedFilter == filter;
 
                 return Padding(
@@ -546,7 +597,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             _buildEmptyAgenda(context)
           else
             ...filteredTasks.map(
-                  (task) => _buildTaskCard(context, task),
+              (task) => _buildTaskCard(context, task),
             ),
 
           const SizedBox(height: 12),
@@ -608,33 +659,37 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _buildTaskCard(
-      BuildContext context,
-      DataMap task,
-      ) {
+    BuildContext context,
+    Map<String, dynamic> task,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     final title = task['title']?.toString() ?? 'Tanpa judul';
     final time = task['time']?.toString() ?? '';
-    final category = task['category']?.toString() ?? 'Pribadi';
+    final category =
+        task['category']?.toString() ?? 'Pribadi';
+
     final completed = _isCompleted(task);
     final overdue = _isOverdue(task);
 
     final status = completed
         ? 'Selesai'
         : overdue
-        ? 'Terlambat'
-        : task['status']?.toString() ?? 'Belum dimulai';
+            ? 'Terlambat'
+            : task['status']?.toString() ?? 'Belum dimulai';
 
     final statusColor = completed
         ? Colors.green
         : overdue
-        ? colors.error
-        : colors.primary;
+            ? colors.error
+            : colors.primary;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+        color: colors.surfaceContainerHighest.withValues(
+          alpha: 0.45,
+        ),
         borderRadius: BorderRadius.circular(14),
       ),
       child: InkWell(
@@ -661,6 +716,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
+
               const SizedBox(width: 12),
 
               Expanded(
@@ -680,7 +736,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             : null,
                       ),
                     ),
+
                     const SizedBox(height: 7),
+
                     Wrap(
                       spacing: 10,
                       runSpacing: 5,
@@ -703,6 +761,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
 
               const SizedBox(width: 8),
+
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -740,10 +799,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _taskInfo(
-      BuildContext context,
-      IconData icon,
-      String text,
-      ) {
+    BuildContext context,
+    IconData icon,
+    String text,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     return Row(
