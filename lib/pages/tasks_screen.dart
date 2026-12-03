@@ -36,50 +36,51 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
- void _handleNavigation(int index) {
-if (index == 3) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const CalendarScreen(),
-    ),
-  );
-  return;
-}
+  void _handleNavigation(int index) {
+    if (index == 3) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const CalendarScreen(),
+        ),
+      );
+      return;
+    }
 
-  if (index == 1) return;
+    if (index == 1) return;
 
-  if (index == 0) {
-    Navigator.pop(context);
-    return;
-  }
+    if (index == 0) {
+      Navigator.pop(context);
+      return;
+    }
 
-  if (index == 4) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ProfileScreen(),
-      ),
-    );
-    return;
-  }
+    if (index == 4) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const ProfileScreen(),
+        ),
+      );
+      return;
+    }
 
-  if (index == 2) {
+    if (index == 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Navigasi tambah tugas akan disambungkan berikutnya.',
+          ),
+        ),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Navigasi tambah tugas akan disambungkan berikutnya.'),
+        content: Text('Halaman ini akan segera tersedia.'),
       ),
     );
-    return;
   }
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('Halaman ini akan segera tersedia.'),
-    ),
-  );
-}
- 
 
   Widget _buildContent() {
     final theme = Theme.of(context);
@@ -108,6 +109,7 @@ if (index == 3) {
 
             final filteredTasks = tasks.where((task) {
               final data = task.data();
+
               final title =
                   (data['title'] ?? '').toString().toLowerCase();
 
@@ -115,7 +117,6 @@ if (index == 3) {
                   _searchController.text.trim().toLowerCase();
 
               final matchesSearch = title.contains(query);
-
               final isCompleted = data['isCompleted'] == true;
 
               final matchesFilter =
@@ -166,8 +167,7 @@ if (index == 3) {
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
                               hintText: 'Cari tugas...',
-                              prefixIcon:
-                                  const Icon(Icons.search),
+                              prefixIcon: const Icon(Icons.search),
                               suffixIcon:
                                   _searchController.text.isNotEmpty
                                       ? IconButton(
@@ -181,15 +181,13 @@ if (index == 3) {
                               filled: true,
                               fillColor: colors.surface,
                               border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: BorderSide(
                                   color: theme.dividerColor,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: BorderSide(
                                   color: theme.dividerColor,
                                 ),
@@ -229,24 +227,30 @@ if (index == 3) {
                               context,
                               title: 'Belum selesai',
                               tasks: filteredTasks.where(
-                                (task) => task.data()['isCompleted'] != true,
+                                (task) =>
+                                    task.data()['isCompleted'] != true,
                               ).toList(),
                               initiallyExpanded: true,
                               emptyTitle: 'Tidak ada tugas tertunda',
-                              emptySubtitle: 'Semua tugasmu sudah terselesaikan. Hebat!',
-                              emptyMascotAsset: 'assets/images/tasks_empty_happy_variant.png',
+                              emptySubtitle:
+                                  'Semua tugasmu sudah terselesaikan. Hebat!',
+                              emptyMascotAsset:
+                                  'assets/images/tasks_empty_happy_variant.png',
                             ),
                             const SizedBox(height: 12),
                             _buildTaskGroup(
                               context,
                               title: 'Selesai',
                               tasks: filteredTasks.where(
-                                (task) => task.data()['isCompleted'] == true,
+                                (task) =>
+                                    task.data()['isCompleted'] == true,
                               ).toList(),
                               initiallyExpanded: false,
                               emptyTitle: 'Belum ada tugas selesai',
-                              emptySubtitle: 'Tugas yang kamu selesaikan akan muncul di sini.',
-                              emptyMascotAsset: 'assets/images/tasks_empty_sad.webp',
+                              emptySubtitle:
+                                  'Tugas yang kamu selesaikan akan muncul di sini.',
+                              emptyMascotAsset:
+                                  'assets/images/tasks_empty_sad.webp',
                             ),
                           ] else ...[
                             Text(
@@ -288,8 +292,7 @@ if (index == 3) {
     );
   }
 
-
-  /// Mengelompokkan tugas berdasarkan kategori, termasuk di dalam grup status.
+  /// Mengelompokkan tugas berdasarkan kategori.
   Widget _buildCategoryGroups(
     BuildContext context,
     List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
@@ -298,8 +301,12 @@ if (index == 3) {
         <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
 
     for (final task in tasks) {
-      final rawCategory = (task.data()['category'] ?? 'Pribadi').toString();
-      final category = rawCategory.trim().isEmpty ? 'Pribadi' : rawCategory;
+      final rawCategory =
+          (task.data()['category'] ?? 'Pribadi').toString();
+
+      final category =
+          rawCategory.trim().isEmpty ? 'Pribadi' : rawCategory;
+
       groupedTasks.putIfAbsent(category, () => []).add(task);
     }
 
@@ -319,11 +326,20 @@ if (index == 3) {
             border: Border.all(color: theme.dividerColor),
           ),
           child: Theme(
-            data: theme.copyWith(dividerColor: Colors.transparent),
+            data: theme.copyWith(
+              dividerColor: Colors.transparent,
+            ),
             child: ExpansionTile(
               initiallyExpanded: true,
-              tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-              childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                10,
+                0,
+                10,
+                4,
+              ),
               title: Row(
                 children: [
                   Expanded(
@@ -354,11 +370,13 @@ if (index == 3) {
                 ],
               ),
               children: categoryTasks
-                  .map((task) => _buildTaskCard(
-                        context,
-                        task.id,
-                        task.data(),
-                      ))
+                  .map(
+                    (task) => _buildTaskCard(
+                      context,
+                      task.id,
+                      task.data(),
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -367,11 +385,86 @@ if (index == 3) {
     );
   }
 
+  Widget _buildTaskGroup(
+    BuildContext context, {
+    required String title,
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
+    required bool initiallyExpanded,
+    required String emptyTitle,
+    required String emptySubtitle,
+    required String emptyMascotAsset,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Theme(
+        data: theme.copyWith(
+          dividerColor: Colors.transparent,
+        ),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            10,
+            0,
+            10,
+            12,
+          ),
+          title: Row(
+            children: [
+              Icon(
+                title == 'Selesai'
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: colors.primary,
+              ),
+              const SizedBox(width: 9),
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                '${tasks.length} tugas',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          children: [
+            if (tasks.isEmpty)
+              _buildEmptyState(
+                context,
+                title: emptyTitle,
+                subtitle: emptySubtitle,
+                mascotAsset: emptyMascotAsset,
+                compact: true,
+              )
+            else
+              _buildCategoryGroups(context, tasks),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTaskCard(
-  BuildContext context,
-  String taskId,
-  Map<String, dynamic> data,
-) {
+    BuildContext context,
+    String taskId,
+    Map<String, dynamic> data,
+  ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -386,7 +479,6 @@ if (index == 3) {
     final isCompleted = data['isCompleted'] == true;
 
     DateTime? deadline;
-
     final dateData = data['date'];
 
     if (dateData is Timestamp) {
@@ -407,13 +499,11 @@ if (index == 3) {
 
     final now = DateTime.now();
 
-    final isOverdue =
-        !isCompleted &&
+    final isOverdue = !isCompleted &&
         deadline != null &&
         deadline.isBefore(now);
 
-    final isNearDeadline =
-        !isCompleted &&
+    final isNearDeadline = !isCompleted &&
         deadline != null &&
         !isOverdue &&
         deadline.difference(now).inHours < 24;
@@ -445,7 +535,7 @@ if (index == 3) {
                 ? 'Mendekati deadline'
                 : 'Belum selesai';
 
-        return InkWell(
+    return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () {
         Navigator.push(
@@ -528,74 +618,38 @@ if (index == 3) {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              '$category · Prioritas $priority · $statusLabel',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildTag(context, category),
+                _buildTag(context, 'Prioritas $priority'),
+                _buildTag(context, statusLabel),
+              ],
             ),
           ],
         ),
       ),
     );
-     
   }
 
-  Widget _buildTaskGroup(
-    BuildContext context, {
-    required String title,
-    required List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
-    required bool initiallyExpanded,
-    required String emptyTitle,
-    required String emptySubtitle,
-    required String emptyMascotAsset,
-  }) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+  Widget _buildTag(BuildContext context, String label) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 6,
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: initiallyExpanded,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-          childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
-          title: Row(
-            children: [
-              Icon(
-                title == 'Selesai'
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                size: 18,
-                color: colors.primary,
-              ),
-              const SizedBox(width: 9),
-              Text(title, style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              )),
-              const SizedBox(width: 7),
-              Text('${tasks.length} tugas', style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              )),
-            ],
-          ),
-          children: [
-            if (tasks.isEmpty)
-              _buildEmptyState(
-                context,
-                title: emptyTitle,
-                subtitle: emptySubtitle,
-                mascotAsset: emptyMascotAsset,
-                compact: true,
-              )
-            else
-              _buildCategoryGroups(context, tasks),
-          ],
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.primary,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -610,10 +664,14 @@ if (index == 3) {
   }) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
-        16, compact ? 12 : 22, 16, compact ? 14 : 22,
+        16,
+        compact ? 12 : 22,
+        16,
+        compact ? 14 : 22,
       ),
       decoration: BoxDecoration(
         color: colors.primary.withValues(alpha: 0.055),
@@ -630,9 +688,10 @@ if (index == 3) {
             width: compact ? 150 : 205,
             height: compact ? 112 : 158,
             fit: BoxFit.contain,
-            semanticLabel: title == 'Belum ada tugas selesai'
-                ? 'Maskot kalender Daymark berekspresi sedih'
-                : 'Maskot kalender Daymark tersenyum ceria',
+            semanticLabel:
+                title == 'Belum ada tugas selesai'
+                    ? 'Maskot kalender Daymark berekspresi sedih'
+                    : 'Maskot kalender Daymark tersenyum ceria',
           ),
           const SizedBox(height: 6),
           Text(

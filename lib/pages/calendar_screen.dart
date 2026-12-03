@@ -18,6 +18,7 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _selectedDate = DateTime.now();
+
   DateTime _displayedMonth =
       DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -72,9 +73,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   bool _isOverdue(Map<String, dynamic> data) {
     final date = _parseTaskDate(data['date']);
-    if (date == null || _isCompleted(data)) return false;
 
-    return _dateOnly(date).isBefore(_dateOnly(DateTime.now()));
+    if (date == null || _isCompleted(data)) {
+      return false;
+    }
+
+    return _dateOnly(date).isBefore(
+      _dateOnly(DateTime.now()),
+    );
   }
 
   void _changeMonth(int amount) {
@@ -130,8 +136,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   @override
-Widget build(BuildContext context) {
-  return AppShell(
+  Widget build(BuildContext context) {
+    return AppShell(
       selectedIndex: 3,
       onDestinationSelected: _handleNavigation,
       child: Scaffold(
@@ -142,11 +148,14 @@ Widget build(BuildContext context) {
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return const Center(
-                  child: Text('Gagal memuat kalender. Silakan coba lagi.'),
+                  child: Text(
+                    'Gagal memuat kalender. Silakan coba lagi.',
+                  ),
                 );
               }
 
-              if (snapshot.connectionState == ConnectionState.waiting) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
                 return const Center(
                   child: CircularProgressIndicator(),
                 );
@@ -155,7 +164,7 @@ Widget build(BuildContext context) {
               final documents = snapshot.data?.docs ?? [];
 
               final tasks = documents.map((doc) {
-                return {
+                return <String, dynamic>{
                   'id': doc.id,
                   ...doc.data(),
                 };
@@ -167,18 +176,22 @@ Widget build(BuildContext context) {
 
                   return Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1250),
+                      constraints: const BoxConstraints(
+                        maxWidth: 1250,
+                      ),
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
                           children: [
                             _buildHeader(context),
                             const SizedBox(height: 24),
 
                             if (isWide)
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
                                     flex: 5,
@@ -263,7 +276,9 @@ Widget build(BuildContext context) {
     ).day;
 
     final startingOffset = firstDay.weekday - 1;
-    final totalCells = ((startingOffset + daysInMonth + 6) ~/ 7) * 7;
+
+    final totalCells =
+        ((startingOffset + daysInMonth + 6) ~/ 7) * 7;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -277,7 +292,8 @@ Widget build(BuildContext context) {
           Row(
             children: [
               Text(
-                '${_months[_displayedMonth.month - 1]} ${_displayedMonth.year}',
+                '${_months[_displayedMonth.month - 1]} '
+                '${_displayedMonth.year}',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -297,6 +313,7 @@ Widget build(BuildContext context) {
               ),
             ],
           ),
+
           const SizedBox(height: 12),
 
           Row(
@@ -332,7 +349,8 @@ Widget build(BuildContext context) {
             itemBuilder: (context, index) {
               final dayNumber = index - startingOffset + 1;
 
-              if (dayNumber < 1 || dayNumber > daysInMonth) {
+              if (dayNumber < 1 ||
+                  dayNumber > daysInMonth) {
                 return const SizedBox.shrink();
               }
 
@@ -342,12 +360,18 @@ Widget build(BuildContext context) {
                 dayNumber,
               );
 
-              final isSelected = _isSameDay(date, _selectedDate);
-              final isToday = _isSameDay(date, DateTime.now());
+              final isSelected =
+                  _isSameDay(date, _selectedDate);
+
+              final isToday =
+                  _isSameDay(date, DateTime.now());
 
               final hasTask = tasks.any((task) {
-                final taskDate = _parseTaskDate(task['date']);
-                return taskDate != null && _isSameDay(taskDate, date);
+                final taskDate =
+                    _parseTaskDate(task['date']);
+
+                return taskDate != null &&
+                    _isSameDay(taskDate, date);
               });
 
               return InkWell(
@@ -360,7 +384,10 @@ Widget build(BuildContext context) {
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     border: isToday && !isSelected
-                        ? Border.all(color: colors.primary, width: 1.5)
+                        ? Border.all(
+                            color: colors.primary,
+                            width: 1.5,
+                          )
                         : null,
                   ),
                   child: Column(
@@ -423,7 +450,10 @@ Widget build(BuildContext context) {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  border: Border.all(color: colors.primary, width: 1.5),
+                  border: Border.all(
+                    color: colors.primary,
+                    width: 1.5,
+                  ),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -450,12 +480,15 @@ Widget build(BuildContext context) {
 
     final dayTasks = tasks.where((task) {
       final date = _parseTaskDate(task['date']);
-      return date != null && _isSameDay(date, _selectedDate);
+
+      return date != null &&
+          _isSameDay(date, _selectedDate);
     }).toList();
 
     dayTasks.sort((a, b) {
       final timeA = a['time']?.toString() ?? '';
       final timeB = b['time']?.toString() ?? '';
+
       return timeA.compareTo(timeB);
     });
 
@@ -465,19 +498,27 @@ Widget build(BuildContext context) {
       switch (_selectedFilter) {
         case 'Belum selesai':
           return !completed;
+
         case 'Selesai':
           return completed;
+
         case 'Riwayat':
           final date = _parseTaskDate(task['date']);
+
           return date != null &&
-              _dateOnly(date).isBefore(_dateOnly(DateTime.now()));
+              _dateOnly(date).isBefore(
+                _dateOnly(DateTime.now()),
+              );
+
         default:
           return true;
       }
     }).toList();
 
     final dateLabel =
-        '${_selectedDate.day} ${_months[_selectedDate.month - 1]} ${_selectedDate.year}';
+        '${_selectedDate.day} '
+        '${_months[_selectedDate.month - 1]} '
+        '${_selectedDate.year}';
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -510,7 +551,9 @@ Widget build(BuildContext context) {
               ),
             ],
           ),
+
           const SizedBox(height: 5),
+
           Text(
             dateLabel,
             style: TextStyle(
@@ -518,13 +561,18 @@ Widget build(BuildContext context) {
               color: colors.onSurfaceVariant,
             ),
           ),
+
           const SizedBox(height: 18),
 
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ['Semua', 'Belum selesai', 'Selesai', 'Riwayat']
-                  .map((filter) {
+              children: [
+                'Semua',
+                'Belum selesai',
+                'Selesai',
+                'Riwayat',
+              ].map((filter) {
                 final selected = _selectedFilter == filter;
 
                 return Padding(
@@ -618,7 +666,9 @@ Widget build(BuildContext context) {
 
     final title = task['title']?.toString() ?? 'Tanpa judul';
     final time = task['time']?.toString() ?? '';
-    final category = task['category']?.toString() ?? 'Pribadi';
+    final category =
+        task['category']?.toString() ?? 'Pribadi';
+
     final completed = _isCompleted(task);
     final overdue = _isOverdue(task);
 
@@ -637,7 +687,9 @@ Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+        color: colors.surfaceContainerHighest.withValues(
+          alpha: 0.45,
+        ),
         borderRadius: BorderRadius.circular(14),
       ),
       child: InkWell(
@@ -664,6 +716,7 @@ Widget build(BuildContext context) {
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
+
               const SizedBox(width: 12),
 
               Expanded(
@@ -683,7 +736,9 @@ Widget build(BuildContext context) {
                             : null,
                       ),
                     ),
+
                     const SizedBox(height: 7),
+
                     Wrap(
                       spacing: 10,
                       runSpacing: 5,
@@ -706,6 +761,7 @@ Widget build(BuildContext context) {
               ),
 
               const SizedBox(width: 8),
+
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

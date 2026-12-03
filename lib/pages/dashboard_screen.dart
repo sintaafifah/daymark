@@ -1,8 +1,12 @@
+
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../services/task_service.dart';
+import '../services/user_service.dart';
 import '../widgets/app_shell.dart';
 import 'profile_screen.dart';
 import 'add_task_screen.dart';
@@ -10,8 +14,6 @@ import 'tasks_screen.dart';
 import 'task_detail_screen.dart';
 import 'statistics_progress_screen.dart';
 import 'calendar_screen.dart';
-import 'dart:convert';
-import '../services/user_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -21,7 +23,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-    Map<String, dynamic>? _profileData;
+  Map<String, dynamic>? _profileData;
 
   @override
   void initState() {
@@ -45,7 +47,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       debugPrint('Gagal memuat profil Dashboard: $e');
     }
   }
-    String get userName {
+
+  String get userName {
     final firestoreName = _profileData?['name'] as String?;
 
     if (firestoreName?.trim().isNotEmpty == true) {
@@ -67,6 +70,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .toList();
+
     if (parts.isEmpty) return 'Pengguna';
 
     final name = parts.first;
@@ -81,8 +85,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .toList();
+
     if (parts.isEmpty) return 'P';
     if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
@@ -96,6 +102,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       'Sabtu',
       'Minggu',
     ];
+
     const months = [
       'Januari',
       'Februari',
@@ -112,6 +119,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ];
 
     final now = DateTime.now();
+
     return '${weekdays[now.weekday - 1]}, ${now.day} '
         '${months[now.month - 1]} ${now.year}';
   }
@@ -152,7 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
 
-       if (index == 4) {
+    if (index == 4) {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const ProfileScreen()),
@@ -195,9 +203,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             final totalTasks = tasks.length;
 
-            final progress = totalTasks == 0
-                ? 0.0
-                : completedTasks / totalTasks;
+            final progress =
+                totalTasks == 0 ? 0.0 : completedTasks / totalTasks;
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -217,9 +224,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildHeader(context),
-
                           const SizedBox(height: 8),
-
                           Text(
                             'Hai, $firstName!',
                             maxLines: 1,
@@ -232,9 +237,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               color: colors.onSurface,
                             ),
                           ),
-
                           const SizedBox(height: 4),
-
                           Text(
                             '$currentDate · Waktunya melangkah maju.',
                             maxLines: 1,
@@ -245,9 +248,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               color: colors.onSurfaceVariant,
                             ),
                           ),
-
                           const SizedBox(height: 15),
-
                           if (isDesktop)
                             _buildDesktopContent(
                               context,
@@ -282,12 +283,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    final photoBase64 = _profileData?['photoBase64'];
+    final hasBase64Photo =
+        photoBase64 is String && photoBase64.isNotEmpty;
+
+    ImageProvider? profileImage;
+
+    if (hasBase64Photo) {
+      try {
+        profileImage = MemoryImage(base64Decode(photoBase64));
+      } catch (e) {
+        debugPrint('Gagal membaca foto profil: $e');
+      }
+    }
+
+    profileImage ??= user?.photoURL != null
+        ? NetworkImage(user!.photoURL!)
+        : null;
+
     return SizedBox(
       height: 48,
       child: Row(
         children: [
-          // Brand dibuat dari ikon + teks agar tagline tetap terbaca
-          // dan warna nama Daymark otomatis mengikuti tema terang/gelap.
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -332,20 +349,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           InkWell(
             onTap: () => _handleNavigation(4),
             borderRadius: BorderRadius.circular(30),
-            child:CircleAvatar(
+            child: CircleAvatar(
               radius: 23,
               backgroundColor: colors.primary.withValues(alpha: 0.17),
-              backgroundImage: _profileData?['photoBase64'] != null &&
-                      (_profileData!['photoBase64'] as String).isNotEmpty
-                  ? MemoryImage(
-                      base64Decode(_profileData!['photoBase64'] as String),
-                    )
-                  : (user?.photoURL != null
-                      ? NetworkImage(user!.photoURL!)
-                      : null),
-              child: (_profileData?['photoBase64'] == null ||
-                          (_profileData!['photoBase64'] as String).isEmpty) &&
-                      user?.photoURL == null
+              backgroundImage: profileImage,
+              child: profileImage == null
                   ? Text(
                       userInitials,
                       style: TextStyle(
@@ -397,10 +405,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         Expanded(
           flex: 7,
-          child: _buildMainContent(context, tasks, completed, total, progress),
+          child: _buildMainContent(
+            context,
+            tasks,
+            completed,
+            total,
+            progress,
+          ),
         ),
         const SizedBox(width: 24),
-        Expanded(flex: 3, child: _buildSidePanel(context, tasks)),
+        Expanded(
+          flex: 3,
+          child: _buildSidePanel(context, tasks),
+        ),
       ],
     );
   }
@@ -453,15 +470,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final mascotHeight = (screenHeight * 0.215).clamp(170.0, 198.0).toDouble();
+    final mascotHeight =
+        (screenHeight * 0.215).clamp(170.0, 198.0).toDouble();
 
-    // Ungu dan teks pada kartu mengikuti tema aktif agar tetap kontras.
-    final cardColor = isDark
-        ? const Color(0xFF25233B)
-        : const Color(0xFFEEEAFE);
-    final cardBorderColor = isDark
-        ? const Color(0xFF393550)
-        : const Color(0xFFE6E0FF);
+    final cardColor =
+        isDark ? const Color(0xFF25233B) : const Color(0xFFEEEAFE);
+    final cardBorderColor =
+        isDark ? const Color(0xFF393550) : const Color(0xFFE6E0FF);
 
     return Container(
       width: double.infinity,
@@ -469,7 +484,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: cardBorderColor, width: isDark ? 0.8 : 0.6),
+        border: Border.all(
+          color: cardBorderColor,
+          width: isDark ? 0.8 : 0.6,
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -553,6 +571,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final remaining = (total - completed).clamp(0, total);
 
     final String encouragement;
+
     if (total == 0) {
       encouragement = 'Tambahkan tugas pertamamu dan mulai atur harimu!';
     } else if (remaining == 0) {
@@ -560,7 +579,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } else if (remaining == 1) {
       encouragement = 'Tinggal 1 tugas lagi. Kamu pasti bisa!';
     } else {
-      encouragement = 'Tinggal $remaining tugas lagi. Sedikit lagi, kamu hebat!';
+      encouragement =
+          'Tinggal $remaining tugas lagi. Sedikit lagi, kamu hebat!';
     }
 
     return Material(
@@ -576,6 +596,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 tasks: tasks,
                 onDestinationSelected: (index) {
                   Navigator.of(context).pop();
+
                   if (index != 0) {
                     _handleNavigation(index);
                   }
@@ -585,13 +606,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           );
         },
         child: Padding(
-          // Jarak dalam kartu dibuat lebih rapat agar mengikuti komposisi UI Figma.
           padding: const EdgeInsets.fromLTRB(18, 15, 18, 15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                // Teks dimulai dari atas, tidak ditengahkan mengikuti tinggi maskot.
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
@@ -643,7 +662,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         'assets/images/dashboard_mascot_joyful.png',
                         height: 108,
                         fit: BoxFit.contain,
-                        semanticLabel: 'Maskot Daymark bersorak hore dengan gembira',
+                        semanticLabel:
+                            'Maskot Daymark bersorak hore dengan gembira',
                       ),
                     ),
                   ),
@@ -655,8 +675,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: LinearProgressIndicator(
                   value: progress.clamp(0.0, 1.0),
                   minHeight: 8,
-                  backgroundColor: colors.onPrimary.withValues(alpha: 0.28),
-                  valueColor: AlwaysStoppedAnimation<Color>(colors.onPrimary),
+                  backgroundColor:
+                      colors.onPrimary.withValues(alpha: 0.28),
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(colors.onPrimary),
                 ),
               ),
               const SizedBox(height: 2),
@@ -737,7 +759,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   if (!context.mounted) return;
 
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Gagal memperbarui tugas.')),
+                    const SnackBar(
+                      content: Text('Gagal memperbarui tugas.'),
+                    ),
                   );
                 }
               },

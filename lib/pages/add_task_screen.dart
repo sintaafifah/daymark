@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -47,6 +48,14 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   ];
 
   static const String _addCategoryOption = '__add_category__';
+
+  final Map<int, String> _reminderOptions = {
+    5: '5 menit sebelumnya',
+    15: '15 menit sebelumnya',
+    30: '30 menit sebelumnya',
+    60: '1 jam sebelumnya',
+    1440: '1 hari sebelumnya',
+  };
 
   @override
   void initState() {
@@ -130,6 +139,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
       setState(() {
         _category = existingCategory.first;
       });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Kategori sudah tersedia.')),
       );
@@ -150,19 +160,12 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
       );
     } catch (error) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal menyimpan kategori: $error')),
       );
     }
   }
-
-  final Map<int, String> _reminderOptions = {
-    5: '5 menit sebelumnya',
-    15: '15 menit sebelumnya',
-    30: '30 menit sebelumnya',
-    60: '1 jam sebelumnya',
-    1440: '1 hari sebelumnya',
-  };
 
   @override
   void dispose() {
@@ -232,10 +235,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
-
-  // Memilih gambar lampiran
-  
-  // Memilih satu gambar lampiran
+  // Memilih satu gambar lampiran.
   Future<void> _pickImage() async {
     try {
       final selectedFile = await FilePicker.pickFile(
@@ -278,16 +278,13 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
-
-  // Menghapus gambar yang dipilih
+  // Menghapus gambar yang dipilih.
   void _removeImage() {
     setState(() {
       _attachmentPath = null;
       _attachmentName = null;
     });
   }
-
-
 
   void _addChecklistItem() {
     final title = _checklistController.text.trim();
@@ -318,9 +315,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
         date: _selectedDate,
-        time: _selectedTime == null
-            ? ''
-            : _formatTime(_selectedTime!),
+        time: _selectedTime == null ? '' : _formatTime(_selectedTime!),
         category: _category,
         priority: _priority,
         reminderMinutesBefore: _reminderMinutesBefore,
@@ -330,8 +325,8 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
             'isCompleted': false,
           };
         }).toList(),
-attachmentPath: _attachmentPath,
-attachmentName: _attachmentName,
+        attachmentPath: _attachmentPath,
+        attachmentName: _attachmentName,
       );
 
       if (!mounted) return;
@@ -474,7 +469,6 @@ attachmentName: _attachmentName,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-
                     const SizedBox(height: 24),
 
                     _buildCard(
@@ -487,22 +481,22 @@ attachmentName: _attachmentName,
                           ),
                           const SizedBox(height: 20),
 
-                          
-TextFormField(
-  controller: _titleController,
-  textCapitalization: TextCapitalization.sentences,
-  decoration: _inputDecoration(
-    'Nama tugas',
-    Icons.edit_outlined,
-  ),
-  validator: (value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Nama tugas wajib diisi.';
-    }
-    return null;
-  },
-),
-
+                          TextFormField(
+                            controller: _titleController,
+                            textCapitalization:
+                                TextCapitalization.sentences,
+                            decoration: _inputDecoration(
+                              'Nama tugas',
+                              Icons.edit_outlined,
+                            ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.trim().isEmpty) {
+                                return 'Nama tugas wajib diisi.';
+                              }
+                              return null;
+                            },
+                          ),
 
                           const SizedBox(height: 16),
 
@@ -517,76 +511,87 @@ TextFormField(
                             ),
                           ),
 
+                          const SizedBox(height: 16),
 
-const SizedBox(height: 16),
+                          _buildSectionTitle(
+                            'Lampiran Gambar',
+                            'Tambahkan gambar pendukung tugas jika diperlukan.',
+                          ),
 
-_buildSectionTitle(
-  'Lampiran Gambar',
-  'Tambahkan gambar pendukung tugas jika diperlukan.',
-),
+                          const SizedBox(height: 12),
 
-const SizedBox(height: 12),
-
-if (_attachmentPath == null)
-  SizedBox(
-    width: double.infinity,
-    child: OutlinedButton.icon(
-      onPressed: _isSaving ? null : _pickImage,
-      icon: const Icon(Icons.image_outlined),
-      label: const Text('Pilih Gambar'),
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-      ),
-    ),
-  )
-else
-  Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      border: Border.all(color: colors.outlineVariant),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: Image.file(
-            File(_attachmentPath!),
-            width: double.infinity,
-            height: 180,
-            fit: BoxFit.cover,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            const Icon(Icons.image_outlined, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _attachmentName ?? 'Gambar terpilih',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            IconButton(
-              onPressed: _removeImage,
-              icon: const Icon(
-                Icons.delete_outline,
-                color: Colors.red,
-              ),
-              tooltip: 'Hapus gambar',
-            ),
-          ],
-        ),
-      ],
-    ),
-  ),
-
+                          if (_attachmentPath == null)
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed:
+                                    _isSaving ? null : _pickImage,
+                                icon: const Icon(Icons.image_outlined),
+                                label: const Text('Pilih Gambar'),
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: colors.outlineVariant,
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius:
+                                        BorderRadius.circular(10),
+                                    child: Image.file(
+                                      File(_attachmentPath!),
+                                      width: double.infinity,
+                                      height: 180,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.image_outlined,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _attachmentName ??
+                                              'Gambar terpilih',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: _removeImage,
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          color: Colors.red,
+                                        ),
+                                        tooltip: 'Hapus gambar',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
 
                           const SizedBox(height: 20),
 
@@ -614,9 +619,7 @@ else
                               Expanded(
                                 child: OutlinedButton.icon(
                                   onPressed: _pickTime,
-                                  icon: const Icon(
-                                    Icons.access_time,
-                                  ),
+                                  icon: const Icon(Icons.access_time),
                                   label: Text(
                                     _selectedTime == null
                                         ? 'Pilih waktu'
@@ -692,7 +695,7 @@ else
                               Icons.flag_outlined,
                             ),
                             items: _priorities.map((priority) {
-                              return DropdownMenuItem(
+                              return DropdownMenuItem<String>(
                                 value: priority,
                                 child: Text(priority),
                               );
@@ -745,7 +748,9 @@ else
                               });
                             },
                           ),
+
                           const SizedBox(height: 10),
+
                           Text(
                             'Notifikasi otomatis akan kita aktifkan '
                             'pada tahap integrasi berikutnya.',
@@ -781,9 +786,6 @@ else
                                     Icons.check_circle_outline,
                                   ),
                                   onSubmitted: (_) {
-
-
-
                                     _addChecklistItem();
                                   },
                                 ),
@@ -820,9 +822,7 @@ else
                                 onPressed: () {
                                   _removeChecklistItem(entry.key);
                                 },
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                ),
+                                icon: const Icon(Icons.delete_outline),
                                 tooltip: 'Hapus checklist',
                               ),
                             );
