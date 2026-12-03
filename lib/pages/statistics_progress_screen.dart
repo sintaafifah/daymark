@@ -182,7 +182,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
         child: Container(
           color: theme.scaffoldBackgroundColor,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            padding: const EdgeInsets.fromLTRB(12, 20, 24, 24),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
@@ -193,7 +193,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         IconButton(
-                          onPressed: () => Navigator.of(context).maybePop(),
+                          onPressed: () => widget.onDestinationSelected(0),
                           tooltip: 'Kembali ke beranda',
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
@@ -230,7 +230,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 34),
+                    const SizedBox(height: 26),
                     _buildWeekSelector(context),
                     const SizedBox(height: 20),
                     Row(
@@ -247,7 +247,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
                           child: _buildMetricCard(
                             context,
                             value: '${(progress * 100).round()}%',
-                            label: 'Target mingguan',
+                            label: 'Progres keseluruhan',
                           ),
                         ),
                         const SizedBox(width: 9),
@@ -329,32 +329,54 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    final IconData icon;
+    if (label == 'Tugas selesai') {
+      icon = Icons.check_circle_outline_rounded;
+    } else if (label == 'Progres keseluruhan') {
+      icon = Icons.trending_up_rounded;
+    } else {
+      icon = Icons.hourglass_bottom_rounded;
+    }
+
     return Container(
-      constraints: const BoxConstraints(minHeight: 94),
-      padding: const EdgeInsets.fromLTRB(11, 13, 8, 11),
+      constraints: const BoxConstraints(minHeight: 112),
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.45),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Container(
+            width: 29,
+            height: 29,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 16, color: colors.primary),
+          ),
+          const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
               style: theme.textTheme.headlineSmall?.copyWith(
-                color: colors.primary,
-                fontSize: 27,
+                color: colors.onSurface,
+                fontSize: 25,
                 height: 1,
                 fontWeight: FontWeight.w800,
-                letterSpacing: -0.35,
+                letterSpacing: -0.45,
               ),
             ),
           ),
-          const SizedBox(height: 13),
+          const SizedBox(height: 5),
           Text(
             label,
             maxLines: 2,
@@ -363,6 +385,7 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
               color: colors.onSurfaceVariant,
               fontSize: 9.5,
               height: 1.2,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -378,10 +401,9 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final highest = dailyCounts.fold<int>(
-  0,
-  (previous, dailyCount) =>
-      previous > dailyCount ? previous : dailyCount,
-);
+      0,
+      (previous, dailyCount) => previous > dailyCount ? previous : dailyCount,
+    );
 
     return Container(
       width: double.infinity,
@@ -389,6 +411,9 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.45),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -491,6 +516,9 @@ class _StatisticsProgressScreenState extends State<StatisticsProgressScreen> {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.45),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

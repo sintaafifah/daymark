@@ -8,6 +8,7 @@ import 'profile_screen.dart';
 import 'add_task_screen.dart';
 import 'tasks_screen.dart';
 import 'task_detail_screen.dart';
+import 'statistics_progress_screen.dart';
 import 'calendar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -112,14 +113,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     if (index == 3) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const CalendarScreen(),
-    ),
-  );
-  return;
-}
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const CalendarScreen()),
+      );
+      return;
+    }
 
     if (index == 4) {
       Navigator.push(
@@ -192,8 +191,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.headlineSmall?.copyWith(
-                              fontSize: 20,
-                              height: 1.2,
+                              fontSize: 22,
+                              height: 1.18,
+                              letterSpacing: -0.25,
                               fontWeight: FontWeight.w700,
                               color: colors.onSurface,
                             ),
@@ -206,8 +206,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 10,
-                              height: 1.3,
+                              fontSize: 11,
+                              height: 1.35,
                               color: colors.onSurfaceVariant,
                             ),
                           ),
@@ -245,41 +245,81 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildHeader(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Image.asset(
-          'assets/images/dashboard_logo_slim.png',
-          width: 124,
-          height: 39,
-          alignment: Alignment.centerLeft,
-          fit: BoxFit.contain,
-        ),
-        InkWell(
-          onTap: () => _handleNavigation(4),
-          borderRadius: BorderRadius.circular(30),
-          child: CircleAvatar(
-            radius: 20,
-            backgroundColor: colors.primary.withValues(alpha: 0.15),
-            backgroundImage: user?.photoURL != null
-                ? NetworkImage(user!.photoURL!)
-                : null,
-            child: user?.photoURL == null
-                ? Text(
-                    userInitials,
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontSize: 13,
-                      letterSpacing: 0.3,
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          // Brand dibuat dari ikon + teks agar tagline tetap terbaca
+          // dan warna nama Daymark otomatis mengikuti tema terang/gelap.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/daymark_mark.png',
+                width: 39,
+                height: 39,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 7),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Daymark',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 19,
+                      height: 1.0,
+                      letterSpacing: -0.35,
                       fontWeight: FontWeight.w800,
+                      color: colors.onSurface,
                     ),
-                  )
-                : null,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Make Today Count.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 9.5,
+                      height: 1.0,
+                      letterSpacing: 0.12,
+                      fontWeight: FontWeight.w500,
+                      color: colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ),
-      ],
+          const Spacer(),
+          InkWell(
+            onTap: () => _handleNavigation(4),
+            borderRadius: BorderRadius.circular(30),
+            child: CircleAvatar(
+              radius: 23,
+              backgroundColor: colors.primary.withValues(alpha: 0.17),
+              backgroundImage: user?.photoURL != null
+                  ? NetworkImage(user!.photoURL!)
+                  : null,
+              child: user?.photoURL == null
+                  ? Text(
+                      userInitials,
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: userInitials.length > 1 ? 14.5 : 17,
+                        height: 1,
+                        letterSpacing: 0.25,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -296,7 +336,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (tasks.isEmpty) ...[
           _buildEmptyState(context),
         ] else ...[
-          _buildProgressCard(context, completed, total, progress),
+          _buildProgressCard(context, completed, total, progress, tasks),
           const SizedBox(height: 24),
           _buildTaskSection(context, tasks),
         ],
@@ -370,15 +410,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final mascotHeight = (screenHeight * 0.225).clamp(150.0, 205.0).toDouble();
+    final mascotHeight = (screenHeight * 0.215).clamp(170.0, 198.0).toDouble();
+
+    // Ungu dan teks pada kartu mengikuti tema aktif agar tetap kontras.
+    final cardColor = isDark
+        ? const Color(0xFF25233B)
+        : const Color(0xFFEEEAFE);
+    final cardBorderColor = isDark
+        ? const Color(0xFF393550)
+        : const Color(0xFFE6E0FF);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 17, 18, 20),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 19),
       decoration: BoxDecoration(
-        color: const Color(0xFFEEEAFE),
-        borderRadius: BorderRadius.circular(20),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: cardBorderColor, width: isDark ? 0.8 : 0.6),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -386,39 +436,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
           SizedBox(
             height: mascotHeight,
             child: Image.asset(
-              'assets/images/dashboard_mascot.png',
+              'assets/images/dashboard_mascot_trim.png',
               fit: BoxFit.contain,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             'Hari baru, peluang baru.',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(
-              fontSize: 17,
+              fontSize: 18.5,
               height: 1.25,
+              letterSpacing: -0.1,
               fontWeight: FontWeight.w700,
               color: colors.onSurface,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 300),
+            constraints: const BoxConstraints(maxWidth: 315),
             child: Text(
               'Belum ada tugas. Yuk, tulis satu hal kecil '
               'yang ingin kamu selesaikan hari ini.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11,
-                height: 1.45,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 12.5,
+                height: 1.5,
+                letterSpacing: 0.05,
                 color: colors.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(height: 19),
+          const SizedBox(height: 17),
           SizedBox(
             width: double.infinity,
-            height: 44,
+            height: 48,
             child: ElevatedButton(
               onPressed: () {
                 Navigator.push(
@@ -429,14 +481,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(double.infinity, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 textStyle: const TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: 0.05,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
               child: const Text('+ Buat tugas pertamamu'),
@@ -452,45 +505,87 @@ class _DashboardScreenState extends State<DashboardScreen> {
     int completed,
     int total,
     double progress,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
   ) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.primary,
+    return Material(
+      color: colors.primary,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
         borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'PROGRES MINGGU INI',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onPrimary,
-              fontWeight: FontWeight.w600,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => StatisticsProgressScreen(
+                tasks: tasks,
+                onDestinationSelected: (index) {
+                  Navigator.of(context).pop();
+                  if (index != 0) {
+                    _handleNavigation(index);
+                  }
+                },
+              ),
+            ),
+          );
+        },
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PROGRES MINGGU INI',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '$completed dari $total tugas selesai',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: colors.onPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 8,
+                    backgroundColor: colors.onPrimary.withValues(alpha: 0.3),
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.onPrimary),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Lihat statistik',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onPrimary.withValues(alpha: 0.85),
+                        fontSize: 10,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: colors.onPrimary,
+                      size: 15,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            '$completed dari $total tugas selesai',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: colors.onPrimary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: colors.onPrimary.withValues(alpha: 0.3),
-              valueColor: AlwaysStoppedAnimation<Color>(colors.onPrimary),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
