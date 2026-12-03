@@ -3,8 +3,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'login_screen.dart';
+import 'dashboard_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -19,56 +21,72 @@ class _SplashScreenState extends State<SplashScreen>
 
   late final AnimationController _mascotController;
   late final AnimationController _loadingController;
+
   Timer? _navigationTimer;
 
   @override
   void initState() {
     super.initState();
 
-    // Explicitly keep Android system bars visible; edge-to-edge does not
-    // trigger the full-screen confirmation shown by immersiveSticky mode.
+    // Menampilkan system bar Android tanpa mode immersive.
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
 
-    // A gentle up-and-down movement keeps the mascot animated without
-    // distracting from the original splash-screen design.
+    // Animasi maskot naik-turun dan berputar.
     _mascotController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1700),
     )..repeat(reverse: true);
 
-    // The short segment travels across the track continuously.
+    // Animasi loading bar bergerak terus-menerus.
     _loadingController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1350),
     )..repeat();
 
-    // Keep the splash visible briefly before opening the existing login page.
-    _navigationTimer = Timer(const Duration(seconds: 5), _openLogin);
+    // Splash tampil selama 5 detik sebelum memeriksa status login.
+    _navigationTimer = Timer(const Duration(seconds: 5), () {
+      unawaited(_navigateAfterSplash());
+    });
   }
 
-  void _openLogin() {
+  // Mengecek status autentikasi Firebase.
+  Future<void> _navigateAfterSplash() async {
     if (!mounted) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => const LoginScreen(),
-      ),
-    );
+    User? user;
+
+    try {
+      user = await FirebaseAuth.instance.authStateChanges().first;
+    } catch (error) {
+      debugPrint('Gagal memeriksa autentikasi: $error');
+
+      user = FirebaseAuth.instance.currentUser;
+    }
+
+    if (!mounted) return;
+
+    // Menentukan halaman berdasarkan status login.
+    final Widget destination = user != null
+        ? const DashboardScreen()
+        : const LoginScreen();
+
+    // Mengganti halaman splash dengan halaman tujuan.
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (_) => destination));
   }
 
   @override
   void dispose() {
     _navigationTimer?.cancel();
+
     _mascotController.dispose();
     _loadingController.dispose();
+
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Do not request immersive/full-screen mode here. Android displays a
-    // confirmation overlay the first time an app hides its system bars.
-    // Keeping the normal system bars visible avoids that overlay altogether.
     const systemUiStyle = SystemUiOverlayStyle(
       statusBarColor: _backgroundColor,
       statusBarIconBrightness: Brightness.dark,
@@ -83,8 +101,6 @@ class _SplashScreenState extends State<SplashScreen>
       child: Scaffold(
         backgroundColor: _backgroundColor,
         body: SafeArea(
-          // The artwork is laid out on its original 345 x 747 canvas, then
-          // scaled proportionally to fit the available phone screen area.
           child: SizedBox.expand(
             child: FittedBox(
               fit: BoxFit.contain,
@@ -94,6 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
+                    // Background splash screen.
                     Image.asset(
                       'assets/images/splash_background.png',
                       fit: BoxFit.fill,
@@ -101,7 +118,7 @@ class _SplashScreenState extends State<SplashScreen>
                       excludeFromSemantics: true,
                     ),
 
-                    // Animated mascot, positioned to match the supplied design.
+                    // Animasi maskot.
                     Positioned(
                       left: 48,
                       top: 223,
@@ -117,10 +134,11 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                         builder: (context, child) {
                           final progress = _mascotController.value;
+
                           final verticalOffset =
                               -5.5 * math.sin(math.pi * progress);
-                          final tilt =
-                              0.014 * math.sin(2 * math.pi * progress);
+
+                          final tilt = 0.014 * math.sin(2 * math.pi * progress);
 
                           return Transform.translate(
                             offset: Offset(0, verticalOffset),
@@ -134,7 +152,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
 
-                    // Moving loading segment replaces the original static line.
+                    // Loading indicator bergerak.
                     Positioned(
                       left: 128,
                       top: 663,
@@ -162,6 +180,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
+// Custom painter untuk loading bar.
 class _LoadingIndicatorPainter extends CustomPainter {
   const _LoadingIndicatorPainter({required this.progress});
 
@@ -172,25 +191,28 @@ class _LoadingIndicatorPainter extends CustomPainter {
     final radius = Radius.circular(size.height / 2);
     final bounds = Offset.zero & size;
 
+    // Background loading bar.
     canvas.drawRRect(
       RRect.fromRectAndRadius(bounds, radius),
       Paint()..color = const Color(0xFFD9D2F1),
     );
 
+    // Bagian loading yang bergerak.
     const segmentWidth = 30.0;
-    final segmentLeft =
-        -segmentWidth + (size.width + segmentWidth) * progress;
+
+    final segmentLeft = -segmentWidth + (size.width + segmentWidth) * progress;
+
     final segment = RRect.fromRectAndRadius(
       Rect.fromLTWH(segmentLeft, 0, segmentWidth, size.height),
       radius,
     );
 
     canvas.save();
+
     canvas.clipRRect(RRect.fromRectAndRadius(bounds, radius));
-    canvas.drawRRect(
-      segment,
-      Paint()..color = const Color(0xFF6B55D6),
-    );
+
+    canvas.drawRRect(segment, Paint()..color = const Color(0xFF6B55D6));
+
     canvas.restore();
   }
 

@@ -1,5 +1,17 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../services/task_service.dart';
+import '../widgets/app_shell.dart';
+import 'profile_screen.dart';
+import 'add_task_screen.dart';
+import 'tasks_screen.dart';
+import 'task_detail_screen.dart';
+import 'statistics_progress_screen.dart';
+import 'calendar_screen.dart';
+import 'dart:convert';
+import '../services/user_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -9,335 +21,748 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  int selectedIndex = 0;
+    Map<String, dynamic>? _profileData;
 
-  final Color backgroundColor = const Color(0xFFF8F8FE);
-  final Color primaryColor = const Color(0xFF3979E8);
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
 
-  final List<Map<String, dynamic>> tasks = [
-    {
-      'title': 'Review materi UTS',
-      'time': '09.00',
-      'category': 'Akademik',
-      'priority': 'Tinggi',
-      'color': const Color(0xFFFFE3D2),
-      'accent': const Color(0xFFEAA77F),
-      'done': false,
-    },
-    {
-      'title': 'Desain poster acara',
-      'time': '13.00',
-      'category': 'Organisasi',
-      'priority': 'Sedang',
-      'color': const Color(0xFFEDE7FF),
-      'accent': const Color(0xFF9C85ED),
-      'done': false,
-    },
-    {
-      'title': 'Kirim revisi proposal',
-      'time': '16.30',
-      'category': 'Project',
-      'priority': 'Tinggi',
-      'color': const Color(0xFFDDF4EC),
-      'accent': const Color(0xFF65B99B),
-      'done': false,
-    },
-  ];
+  Future<void> _loadProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final profile = await UserService.getUserProfile(user.uid);
+
+      if (!mounted) return;
+
+      setState(() {
+        _profileData = profile;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat profil Dashboard: $e');
+    }
+  }
+    String get userName {
+    final firestoreName = _profileData?['name'] as String?;
+
+    if (firestoreName?.trim().isNotEmpty == true) {
+      return firestoreName!.trim();
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user?.displayName?.trim().isNotEmpty == true) {
+      return user!.displayName!.trim();
+    }
+
+    return user?.email?.split('@').first ?? 'Pengguna';
+  }
+
+  String get firstName {
+    final parts = userName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'Pengguna';
+
+    final name = parts.first;
+    return name.length == 1
+        ? name.toUpperCase()
+        : '${name[0].toUpperCase()}${name.substring(1)}';
+  }
+
+  String get userInitials {
+    final parts = userName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'P';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  String get currentDate {
+    const weekdays = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    final now = DateTime.now();
+    return '${weekdays[now.weekday - 1]}, ${now.day} '
+        '${months[now.month - 1]} ${now.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20, 12, 20, 20,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'RABU, 21 OKTOBER',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  color: Color(0xFF9699A9),
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              const Text(
-                                'Hai, Sinta!',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF293347),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Ini yang perlu kamu selesaikan.',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        CircleAvatar(
-                          radius: 16,
-                          backgroundColor: const Color(0xFFFFE4D5),
-                          child: const Text(
-                            'DS',
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: Color(0xFFC58A68),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+    return AppShell(
+      selectedIndex: 0,
+      onDestinationSelected: _handleNavigation,
+      child: _buildDashboardContent(),
+    );
+  }
 
-                    const SizedBox(height: 10),
+  void _handleNavigation(int index) {
+    if (index == 0) return;
 
-                    // Weekly Progress
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: primaryColor,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+    if (index == 1) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const TasksScreen()),
+      );
+      return;
+    }
+
+    if (index == 2) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const AddTaskScreen()),
+      );
+      return;
+    }
+
+    if (index == 3) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const CalendarScreen()),
+      );
+      return;
+    }
+
+       if (index == 4) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ProfileScreen()),
+      ).then((_) {
+        _loadProfile();
+      });
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Halaman ini akan segera tersedia.')),
+    );
+  }
+
+  Widget _buildDashboardContent() {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      color: theme.scaffoldBackgroundColor,
+      child: SafeArea(
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: TaskService.getTasks(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(
+                child: Text('Gagal memuat tugas. Periksa koneksi internet.'),
+              );
+            }
+
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final tasks = snapshot.data?.docs ?? [];
+
+            final completedTasks = tasks.where((task) {
+              return task.data()['isCompleted'] == true;
+            }).length;
+
+            final totalTasks = tasks.length;
+
+            final progress = totalTasks == 0
+                ? 0.0
+                : completedTasks / totalTasks;
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop = constraints.maxWidth >= 1100;
+
+                return SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isDesktop ? 32 : 16,
+                    vertical: isDesktop
+                        ? 32
+                        : (constraints.maxHeight < 680 ? 10 : 14),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'PROGRES MINGGU INI',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
+                          _buildHeader(context),
+
+                          const SizedBox(height: 8),
+
+                          Text(
+                            'Hai, $firstName!',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontSize: 22,
+                              height: 1.18,
+                              letterSpacing: -0.25,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 7),
-                          Row(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.center,
-                            children: [
-                              const Text(
-                                '75%',
-                                style: TextStyle(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                '6 dari 8 tugas selesai',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 9),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: const LinearProgressIndicator(
-                              value: 0.75,
-                              minHeight: 7,
-                              backgroundColor: Color(0xFF91B8F5),
-                              valueColor:
-                                  AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
+
+                          const SizedBox(height: 4),
+
+                          Text(
+                            '$currentDate · Waktunya melangkah maju.',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11,
+                              height: 1.35,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 14),
+
+                          const SizedBox(height: 15),
+
+                          if (isDesktop)
+                            _buildDesktopContent(
+                              context,
+                              tasks,
+                              completedTasks,
+                              totalTasks,
+                              progress,
+                            )
+                          else
+                            _buildMainContent(
+                              context,
+                              tasks,
+                              completedTasks,
+                              totalTasks,
+                              progress,
+                            ),
                         ],
                       ),
                     ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
 
-                    const SizedBox(height: 18),
+  Widget _buildHeader(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-                    // Focus Today
-                    Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          // Brand dibuat dari ikon + teks agar tagline tetap terbaca
+          // dan warna nama Daymark otomatis mengikuti tema terang/gelap.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/daymark_mark.png',
+                width: 39,
+                height: 39,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 7),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Daymark',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 19,
+                      height: 1.0,
+                      letterSpacing: -0.35,
+                      fontWeight: FontWeight.w800,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Make Today Count.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 9.5,
+                      height: 1.0,
+                      letterSpacing: 0.12,
+                      fontWeight: FontWeight.w500,
+                      color: colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Spacer(),
+          InkWell(
+            onTap: () => _handleNavigation(4),
+            borderRadius: BorderRadius.circular(30),
+            child:CircleAvatar(
+              radius: 23,
+              backgroundColor: colors.primary.withValues(alpha: 0.17),
+              backgroundImage: _profileData?['photoBase64'] != null &&
+                      (_profileData!['photoBase64'] as String).isNotEmpty
+                  ? MemoryImage(
+                      base64Decode(_profileData!['photoBase64'] as String),
+                    )
+                  : (user?.photoURL != null
+                      ? NetworkImage(user!.photoURL!)
+                      : null),
+              child: (_profileData?['photoBase64'] == null ||
+                          (_profileData!['photoBase64'] as String).isEmpty) &&
+                      user?.photoURL == null
+                  ? Text(
+                      userInitials,
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: userInitials.length > 1 ? 14.5 : 17,
+                        height: 1,
+                        letterSpacing: 0.25,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMainContent(
+    BuildContext context,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
+    int completed,
+    int total,
+    double progress,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (tasks.isEmpty) ...[
+          _buildEmptyState(context),
+        ] else ...[
+          _buildProgressCard(context, completed, total, progress, tasks),
+          const SizedBox(height: 24),
+          _buildTaskSection(context, tasks),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDesktopContent(
+    BuildContext context,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
+    int completed,
+    int total,
+    double progress,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 7,
+          child: _buildMainContent(context, tasks, completed, total, progress),
+        ),
+        const SizedBox(width: 24),
+        Expanded(flex: 3, child: _buildSidePanel(context, tasks)),
+      ],
+    );
+  }
+
+  Widget _buildSidePanel(
+    BuildContext context,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: theme.dividerColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hari ini',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${tasks.length} tugas terdaftar',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _buildMascotCard(context),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final mascotHeight = (screenHeight * 0.215).clamp(170.0, 198.0).toDouble();
+
+    // Ungu dan teks pada kartu mengikuti tema aktif agar tetap kontras.
+    final cardColor = isDark
+        ? const Color(0xFF25233B)
+        : const Color(0xFFEEEAFE);
+    final cardBorderColor = isDark
+        ? const Color(0xFF393550)
+        : const Color(0xFFE6E0FF);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 19),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: cardBorderColor, width: isDark ? 0.8 : 0.6),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: mascotHeight,
+            child: Image.asset(
+              'assets/images/dashboard_mascot_trim.png',
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Hari baru, peluang baru.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 18.5,
+              height: 1.25,
+              letterSpacing: -0.1,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 9),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 315),
+            child: Text(
+              'Belum ada tugas. Yuk, tulis satu hal kecil '
+              'yang ingin kamu selesaikan hari ini.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 12.5,
+                height: 1.5,
+                letterSpacing: 0.05,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 17),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AddTaskScreen(),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.05,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text('+ Buat tugas pertamamu'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressCard(
+    BuildContext context,
+    int completed,
+    int total,
+    double progress,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final remaining = (total - completed).clamp(0, total);
+
+    final String encouragement;
+    if (total == 0) {
+      encouragement = 'Tambahkan tugas pertamamu dan mulai atur harimu!';
+    } else if (remaining == 0) {
+      encouragement = 'Semua tugas berhasil diselesaikan. Hebat!';
+    } else if (remaining == 1) {
+      encouragement = 'Tinggal 1 tugas lagi. Kamu pasti bisa!';
+    } else {
+      encouragement = 'Tinggal $remaining tugas lagi. Sedikit lagi, kamu hebat!';
+    }
+
+    return Material(
+      color: colors.primary,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => StatisticsProgressScreen(
+                tasks: tasks,
+                onDestinationSelected: (index) {
+                  Navigator.of(context).pop();
+                  if (index != 0) {
+                    _handleNavigation(index);
+                  }
+                },
+              ),
+            ),
+          );
+        },
+        child: Padding(
+          // Jarak dalam kartu dibuat lebih rapat agar mengikuti komposisi UI Figma.
+          padding: const EdgeInsets.fromLTRB(18, 15, 18, 15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                // Teks dimulai dari atas, tidak ditengahkan mengikuti tinggi maskot.
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 6,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Fokus hari ini',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF293347),
+                        Text(
+                          'PROGRES MINGGU INI',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onPrimary.withValues(alpha: 0.9),
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.35,
                           ),
                         ),
-                        TextButton(
-                          onPressed: () {},
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
+                        const SizedBox(height: 8),
+                        Text(
+                          '$completed dari $total tugas',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: colors.onPrimary,
+                            fontSize: 27,
+                            height: 1.12,
+                            letterSpacing: -0.5,
+                            fontWeight: FontWeight.w800,
                           ),
-                          child: const Text(
-                            'Lihat semua ›',
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: Color(0xFF3979E8),
-                            ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          encouragement,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onPrimary.withValues(alpha: 0.88),
+                            fontSize: 13,
+                            height: 1.35,
                           ),
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 8),
-
-                    // Task List
-                    ...tasks.map((task) {
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFE2E3ED),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: task['color'],
-                                borderRadius:
-                                    BorderRadius.circular(6),
-                              ),
-                              child: Checkbox(
-                                value: task['done'],
-                                onChanged: (value) {
-                                  setState(() {
-                                    task['done'] = value!;
-                                  });
-                                },
-                                activeColor: task['accent'],
-                                side: BorderSide.none,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                visualDensity:
-                                    VisualDensity.compact,
-                              ),
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    task['title'],
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF293347),
-                                      decoration: task['done']
-                                          ? TextDecoration.lineThrough
-                                          : TextDecoration.none,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${task['time']} · ${task['category']}',
-                                    style: const TextStyle(
-                                      fontSize: 8,
-                                      color: Color(0xFF999EAD),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Container(
-                                    padding:
-                                        const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: task['color'],
-                                      borderRadius:
-                                          BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      task['priority'],
-                                      style: TextStyle(
-                                        fontSize: 8,
-                                        color: task['accent'],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            ),
-
-            // Bottom Navigation
-            Container(
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              height: 41,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: const Color(0xFFE2E3ED),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceAround,
-                children: [
-                  _navItem(Icons.home_outlined, 'Beranda', 0),
-                  _navItem(Icons.assignment_outlined, 'Tugas', 1),
-
-                  GestureDetector(
-                    onTap: () {},
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: primaryColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.add,
-                        color: Colors.white,
-                        size: 25,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 4,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Image.asset(
+                        'assets/images/dashboard_mascot_joyful.png',
+                        height: 108,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Maskot Daymark bersorak hore dengan gembira',
                       ),
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  minHeight: 8,
+                  backgroundColor: colors.onPrimary.withValues(alpha: 0.28),
+                  valueColor: AlwaysStoppedAnimation<Color>(colors.onPrimary),
+                ),
+              ),
+              const SizedBox(height: 2),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                  _navItem(Icons.calendar_month_outlined, 'Kalender', 2),
-                  _navItem(Icons.person_outline, 'Profil', 3),
+  Widget _buildTaskSection(
+    BuildContext context,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> tasks,
+  ) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Fokus hari ini',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...tasks.map((task) {
+          return _buildTaskCard(context, task.id, task.data());
+        }),
+      ],
+    );
+  }
+
+  Widget _buildTaskCard(
+    BuildContext context,
+    String taskId,
+    Map<String, dynamic> data,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final isCompleted = data['isCompleted'] == true;
+    final title = data['title'] ?? 'Tanpa judul';
+    final time = data['time'] ?? '';
+    final category = data['category'] ?? 'Pribadi';
+    final priority = data['priority'] ?? 'Sedang';
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => TaskDetailScreen(taskId: taskId),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: theme.dividerColor),
+        ),
+        child: Row(
+          children: [
+            Checkbox(
+              value: isCompleted,
+              activeColor: colors.primary,
+              onChanged: (value) async {
+                try {
+                  await TaskService.setTaskCompleted(
+                    taskId: taskId,
+                    isCompleted: value ?? false,
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Gagal memperbarui tugas.')),
+                  );
+                }
+              },
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      decoration: isCompleted
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '$time · $category · Prioritas $priority',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -347,32 +772,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _navItem(IconData icon, String label, int index) {
-    final bool selected = selectedIndex == index;
+  Widget _buildMascotCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedIndex = index;
-        });
-      },
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            size: 17,
-            color: selected
-                ? primaryColor
-                : const Color(0xFF9299AA),
+          Image.asset(
+            'assets/images/dashboard_mascot.png',
+            height: 140,
+            fit: BoxFit.contain,
           ),
+          const SizedBox(height: 12),
           Text(
-            label,
-            style: TextStyle(
-              fontSize: 7,
-              color: selected
-                  ? primaryColor
-                  : const Color(0xFF9299AA),
+            'Daymark selalu menemani.',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Satu langkah kecil hari ini adalah awal yang baik.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
