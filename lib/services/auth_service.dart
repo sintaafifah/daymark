@@ -97,6 +97,60 @@ if (user != null) {
 return userCredential;
   }
 
+
+  // Memeriksa apakah akun sudah memiliki login email dan password.
+  static bool hasEmailPasswordProvider(User user) {
+    return user.providerData.any(
+      (provider) => provider.providerId == 'password',
+    );
+  }
+
+  // Menambahkan password untuk akun Google atau mengganti password lama.
+  static Future<void> setOrChangePassword({
+    required String newPassword,
+    String? currentPassword,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('Pengguna belum login.');
+    }
+
+    final email = user.email;
+
+    if (email == null || email.isEmpty) {
+      throw Exception('Email akun tidak ditemukan.');
+    }
+
+    final hasPassword = hasEmailPasswordProvider(user);
+
+    if (hasPassword) {
+      // Akun yang sudah menggunakan email dan password.
+      if (currentPassword == null || currentPassword.isEmpty) {
+        throw Exception('Masukkan kata sandi saat ini.');
+      }
+
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: currentPassword,
+      );
+
+      await user.reauthenticateWithCredential(credential);
+      await user.updatePassword(newPassword);
+    } else {
+      // Akun Google: hubungkan metode login email dan password.
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: newPassword,
+      );
+
+      await user.linkWithCredential(credential);
+    }
+
+    await user.reload();
+  }
+
+
   // Logout dari akun
   static Future<void> signOut() async {
     await _auth.signOut();

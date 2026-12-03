@@ -10,6 +10,8 @@ import 'tasks_screen.dart';
 import 'task_detail_screen.dart';
 import 'statistics_progress_screen.dart';
 import 'calendar_screen.dart';
+import 'dart:convert';
+import '../services/user_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -19,7 +21,37 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  String get userName {
+    Map<String, dynamic>? _profileData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final profile = await UserService.getUserProfile(user.uid);
+
+      if (!mounted) return;
+
+      setState(() {
+        _profileData = profile;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat profil Dashboard: $e');
+    }
+  }
+    String get userName {
+    final firestoreName = _profileData?['name'] as String?;
+
+    if (firestoreName?.trim().isNotEmpty == true) {
+      return firestoreName!.trim();
+    }
+
     final user = FirebaseAuth.instance.currentUser;
 
     if (user?.displayName?.trim().isNotEmpty == true) {
@@ -120,11 +152,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
 
-    if (index == 4) {
+       if (index == 4) {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const ProfileScreen()),
-      );
+      ).then((_) {
+        _loadProfile();
+      });
       return;
     }
 
@@ -298,13 +332,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
           InkWell(
             onTap: () => _handleNavigation(4),
             borderRadius: BorderRadius.circular(30),
-            child: CircleAvatar(
+            child:CircleAvatar(
               radius: 23,
               backgroundColor: colors.primary.withValues(alpha: 0.17),
-              backgroundImage: user?.photoURL != null
-                  ? NetworkImage(user!.photoURL!)
-                  : null,
-              child: user?.photoURL == null
+              backgroundImage: _profileData?['photoBase64'] != null &&
+                      (_profileData!['photoBase64'] as String).isNotEmpty
+                  ? MemoryImage(
+                      base64Decode(_profileData!['photoBase64'] as String),
+                    )
+                  : (user?.photoURL != null
+                      ? NetworkImage(user!.photoURL!)
+                      : null),
+              child: (_profileData?['photoBase64'] == null ||
+                          (_profileData!['photoBase64'] as String).isEmpty) &&
+                      user?.photoURL == null
                   ? Text(
                       userInitials,
                       style: TextStyle(

@@ -11,78 +11,137 @@ import 'calendar_screen.dart';
 import 'tasks_screen.dart';
 import 'reminder_settings_screen.dart';
 import 'notifications_screen.dart';
+import 'edit_profile_screen.dart';
+import 'dart:convert';
+import '../services/user_service.dart';
 
-class ProfileScreen extends StatelessWidget {
+
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  Map<String, dynamic>? _profileData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final profile = await UserService.getUserProfile(user.uid);
+
+      if (!mounted) return;
+
+      setState(() {
+        _profileData = profile;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat profil: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
-    
-return AppShell(
-  selectedIndex: 4,
-  onDestinationSelected: (index) {
-    if (index == 0) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const DashboardScreen(),
-        ),
-      );
-    } else if (index == 3) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const CalendarScreen(),
-        ),
-      );
-    } else if (index == 1) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const TasksScreen(),
-        ),
-      );
-    } else if (index == 7) {
-  Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const NotificationsScreen(),
-    ),
-  );
-} else if (index != 4) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('Halaman ini akan segera tersedia.'),
-    ),
-  );
-}
-    
-  },
-  child: _ProfileContent(user: user),
-  
-);
-
-
+    return AppShell(
+      selectedIndex: 4,
+      onDestinationSelected: (index) {
+        if (index == 0) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const DashboardScreen(),
+            ),
+          );
+        } else if (index == 3) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const CalendarScreen(),
+            ),
+          );
+        } else if (index == 1) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const TasksScreen(),
+            ),
+          );
+        } else if (index == 7) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const NotificationsScreen(),
+            ),
+          );
+        } else if (index != 4) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Halaman ini akan segera tersedia.'),
+            ),
+          );
+        }
+      },
+      child: _ProfileContent(
+        user: user,
+        profileName: _profileData?['name'] as String?,
+        photoBase64: _profileData?['photoBase64'] as String?,
+        onEditCompleted: _loadProfile,
+      ),
+    );
   }
 }
+
+
 
 class _ProfileContent extends StatelessWidget {
   final User? user;
+  final String? profileName;
+  final String? photoBase64;
+  final Future<void> Function() onEditCompleted;
 
-  const _ProfileContent({required this.user});
+  const _ProfileContent({
+    required this.user,
+    required this.profileName,
+    required this.photoBase64,
+    required this.onEditCompleted,
+  });
+
+  String get _displayName {
+    if (profileName?.trim().isNotEmpty == true) {
+      return profileName!.trim();
+    }
+
+    return user?.displayName ?? 'Pengguna Daymark';
+  }
 
   String get _profileInitials {
-    final name = (user?.displayName?.trim().isNotEmpty == true)
-        ? user!.displayName!.trim()
-        : (user?.email?.split('@').first ?? 'Pengguna');
-    final parts = name.split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
+    final name = _displayName.trim();
+    final parts = name
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
     if (parts.isEmpty) return 'P';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+
+    if (parts.length == 1) {
+      return parts.first.substring(0, 1).toUpperCase();
+    }
+
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -198,7 +257,7 @@ class _ProfileContent extends StatelessWidget {
           ),
           const SizedBox(width: 24),
           Text(
-            user?.displayName ?? 'Pengguna',
+            _displayName,
             style: theme.textTheme.labelMedium,
           ),
         ],
@@ -218,62 +277,85 @@ class _ProfileContent extends StatelessWidget {
     );
   }
 
-  Widget _buildUserCard(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 34,
-            backgroundColor: colors.surface,
-            backgroundImage: user?.photoURL != null
-                ? NetworkImage(user!.photoURL!)
-                : null,
-            child: user?.photoURL == null
-                ? Text(
-                    _profileInitials,
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontSize: 21,
-                      letterSpacing: 0.2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  )
-                : null,
+Widget _buildUserCard(BuildContext context) {
+  final theme = Theme.of(context);
+  final colors = theme.colorScheme;
+
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: colors.primary.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        CircleAvatar(
+  radius: 34,
+  backgroundColor: colors.surface,
+  backgroundImage: photoBase64 != null &&
+          photoBase64!.isNotEmpty
+      ? MemoryImage(base64Decode(photoBase64!))
+      : (user?.photoURL != null
+          ? NetworkImage(user!.photoURL!)
+          : null),
+  child: (photoBase64 == null || photoBase64!.isEmpty) &&
+          user?.photoURL == null
+      ? Text(
+          _profileInitials,
+          style: TextStyle(
+            color: colors.primary,
+            fontSize: 21,
+            letterSpacing: 0.2,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user?.displayName ?? 'Pengguna Daymark',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+        )
+      : null,
+),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _displayName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  user?.email ?? '-',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                user?.email ?? '-',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
+        const SizedBox(width: 8),
+        TextButton.icon(
+  onPressed: () async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const EditProfileScreen(),
       ),
     );
-  }
+
+    if (result == true) {
+      await onEditCompleted();
+    }
+  },
+  icon: const Icon(Icons.edit_outlined, size: 16),
+  label: const Text('Edit profil'),
+),
+      ],
+    ),
+  );
+}
+
 
   Widget _buildSettingsCard(BuildContext context) {
     final theme = Theme.of(context);
@@ -289,28 +371,7 @@ class _ProfileContent extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _settingItem(
-            context,
-            icon: Icons.person_outline,
-            title: 'Informasi profil',
-            subtitle: 'Nama, email, dan foto profil',
-            onTap: () => _showInfoDialog(
-              context,
-              'Informasi profil',
-              'Pengaturan nama, email, dan foto profil akan tersedia di sini.',
-            ),
-          ),
-          _settingItem(
-            context,
-            icon: Icons.lock_outline,
-            title: 'Keamanan akun',
-            subtitle: 'Ubah kata sandi',
-            onTap: () => _showInfoDialog(
-              context,
-              'Keamanan akun',
-              'Pengaturan keamanan akun akan tersedia di sini.',
-            ),
-          ),
+
           _settingItem(
             context,
             icon: Icons.palette_outlined,
