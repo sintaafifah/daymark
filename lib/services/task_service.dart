@@ -2,6 +2,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'notification_service.dart';
+
 class TaskService {
   static final FirebaseFirestore _firestore =
       FirebaseFirestore.instance;
@@ -148,6 +150,16 @@ class TaskService {
     });
 
     await batch.commit();
+
+    if (reminderMinutesBefore != null) {
+      await _scheduleReminder(
+        taskId: taskRef.id,
+        title: title,
+        date: date,
+        time: time,
+        minutesBefore: reminderMinutesBefore,
+      );
+    }
   }
 
   // Memperbarui informasi tugas.
@@ -159,6 +171,9 @@ class TaskService {
       ...data,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    final updatedTask = (await _tasksRef.doc(taskId).get()).data();
+    if (updatedTask != null) await _syncReminder(taskId, updatedTask);
   }
 
   // Menambahkan item checklist.
@@ -224,6 +239,13 @@ class TaskService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
+    if (allCompleted) {
+      await NotificationService.cancelTaskReminder(taskId);
+    } else {
+      final updatedTask = (await _tasksRef.doc(taskId).get()).data();
+      if (updatedTask != null) await _syncReminder(taskId, updatedTask);
+    }
+
     await logActivity(
       taskId: taskId,
       action: isCompleted
@@ -234,6 +256,7 @@ class TaskService {
 
   // Menghapus tugas.
   static Future<void> deleteTask(String taskId) async {
+    await NotificationService.cancelTaskReminder(taskId);
     await _tasksRef.doc(taskId).delete();
   }
 
@@ -258,6 +281,76 @@ class TaskService {
         }
       ]),
     });
+
+    if (isCompleted) {
+      await NotificationService.cancelTaskReminder(taskId);
+    } else {
+      final task = (await _tasksRef.doc(taskId).get()).data();
+      if (task != null) await _syncReminder(taskId, task);
+    }
+  }
+
+  // Menjadwalkan pengingat dengan mengikuti preferensi pengguna.
+  static Future<void> _scheduleReminder({
+    required String taskId,
+    required String title,
+    required DateTime date,
+    required String time,
+    required int minutesBefore,
+  }) async {
+    final user = await _firestore.collection('users').doc(_uid).get();
+    final preferences =
+        user.data()?['notificationPreferences'] as Map<String, dynamic>?;
+    final enabled = preferences?['deadlineReminder'] as bool? ?? true;
+    if (!enabled) {
+      await NotificationService.cancelTaskReminder(taskId);
+      return;
+    }
+
+    await NotificationService.scheduleTaskReminder(
+      taskId: taskId,
+      title: title,
+      date: date,
+      time: time,
+      minutesBefore: minutesBefore,
+    );
+  }
+
+  static Future<void> _syncReminder(
+    String taskId,
+    Map<String, dynamic> task,
+  ) async {
+    if (task['isCompleted'] == true) {
+      await NotificationService.cancelTaskReminder(taskId);
+      return;
+    }
+
+    final minutes = task['reminderMinutesBefore'];
+    final dateValue = task['date'];
+    DateTime? date;
+    if (dateValue is Timestamp) date = dateValue.toDate();
+    if (dateValue is DateTime) date = dateValue;
+
+    if (minutes is! int || date == null) {
+      await NotificationService.cancelTaskReminder(taskId);
+      return;
+    }
+
+    await _scheduleReminder(
+      taskId: taskId,
+      title: (task['title'] ?? 'Tugas').toString(),
+      date: date,
+      time: (task['time'] ?? '').toString(),
+      minutesBefore: minutes,
+    );
+  }
+
+  // Menjadwalkan ulang pengingat tugas aktif setelah aplikasi dibuka.
+  static Future<void> refreshTaskReminders() async {
+    final snapshot = await _tasksRef.get();
+    for (final document in snapshot.docs) {
+      await _syncReminder(document.id, document.data());
+    }
   }
 
   // Mencatat aktivitas tugas.

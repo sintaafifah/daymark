@@ -379,17 +379,6 @@ Widget _buildUserCard(BuildContext context) {
             subtitle: themeProvider.isDarkMode ? 'Gelap' : 'Terang',
             onTap: () => _showThemeDialog(context),
           ),
-          _settingItem(
-            context,
-            icon: Icons.language,
-            title: 'Bahasa',
-            subtitle: 'Bahasa Indonesia',
-            onTap: () => _showInfoDialog(
-              context,
-              'Bahasa',
-              'Saat ini Daymark menggunakan Bahasa Indonesia.',
-            ),
-          ),
  
 _settingItem(
   context,

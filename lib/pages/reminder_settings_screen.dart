@@ -1,6 +1,8 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
+import '../services/task_service.dart';
 import 'package:flutter/material.dart';
 
 class ReminderSettingsScreen extends StatefulWidget {
@@ -153,6 +155,8 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
           'updatedAt': FieldValue.serverTimestamp(),
         },
       }, SetOptions(merge: true));
+
+      await TaskService.refreshTaskReminders();
 
       if (!mounted) return;
 

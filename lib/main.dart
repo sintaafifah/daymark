@@ -6,6 +6,8 @@ import 'firebase_options.dart';
 import 'pages/splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'providers/theme_provider.dart';
+import 'services/notification_service.dart';
+import 'services/task_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,6 +15,16 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  await NotificationService.initialize();
+  await NotificationService.requestPermissions();
+
+  // Pulihkan pengingat tugas aktif saat aplikasi dibuka kembali.
+  try {
+    await TaskService.refreshTaskReminders();
+  } catch (error) {
+    debugPrint('Daymark: pengingat belum dipulihkan: $error');
+  }
 
   final themeProvider = ThemeProvider();
 
